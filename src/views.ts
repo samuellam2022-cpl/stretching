@@ -345,8 +345,49 @@ function listSection(title: string, items: Localized[], cls = ''): string {
     : '';
 }
 
+// ---------- Trial: reference GIF next to our animation (comparison experiment) ----------
+
+/**
+ * Exercise GIFs from JahelCuadrado/ExerciseGymGifsDB, hotlinked from the jsDelivr CDN for a
+ * side-by-side comparison only; nothing is copied into this repo. The GIFs belong to their
+ * respective authors (see that repo's README).
+ */
+const REFERENCE_GIF_BASE = 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/';
+const REFERENCE_GIF_REPO = 'https://github.com/JahelCuadrado/ExerciseGymGifsDB';
+/** Stretches in the trial. `null` = no matching GIF: show only our animation. */
+const REFERENCE_GIFS: Record<string, string | null> = {
+  'back-thigh-strap-lying': 'hamstrings/reclining-big-toe-pose-with-rope.gif',
+  'back-thigh-seated-single-leg': 'hamstrings/hamstring-stretch.gif',
+  'back-thigh-standing-heel': 'hamstrings/runners-stretch.gif',
+  'back-thigh-partner-lying': null,
+};
+
+function demoLegend(s: Stretch): string {
+  return `<p class="demo-legend">
+          <span><span class="demo-swatch swatch-primary" aria-hidden="true"></span>${t('legendPrimary')}</span>
+          ${s.secondary.length ? `<span><span class="demo-swatch swatch-secondary" aria-hidden="true"></span>${t('legendSecondary')}</span>` : ''}
+        </p>
+        <p class="demo-reduced">${t('demoReduced')}</p>`;
+}
+
+function compareBlock(s: Stretch, gif: string | null): string {
+  const ours = `<figure class="compare-item">
+          <figcaption class="compare-label">Our animation</figcaption>
+          <div class="demo" data-demo="${esc(s.id)}"></div>
+        </figure>`;
+  const ref = gif
+    ? `<figure class="compare-item">
+          <figcaption class="compare-label">Reference GIF</figcaption>
+          <div class="compare-gif"><img src="${esc(REFERENCE_GIF_BASE + gif)}" alt="Reference GIF: ${esc(s.name.en)}" loading="lazy" referrerpolicy="no-referrer" /></div>
+          <p class="compare-source"><a href="${REFERENCE_GIF_REPO}" target="_blank" rel="noopener noreferrer">ExerciseGymGifsDB</a></p>
+        </figure>`
+    : '';
+  return `<div class="compare${gif ? '' : ' compare-single'}">${ref}${ours}</div>${demoLegend(s)}`;
+}
+
 /** The picture area. Always reserves its space so the page doesn't jump when images arrive. */
 function mediaBlock(s: Stretch): string {
+  if (s.id in REFERENCE_GIFS && sceneFor(s.id)) return compareBlock(s, REFERENCE_GIFS[s.id]);
   if (SHOW_LEGACY_DEMO && sceneFor(s.id)) {
     return `<div class="demo" data-demo="${esc(s.id)}"></div>
         <p class="demo-legend">
