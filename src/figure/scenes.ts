@@ -314,8 +314,8 @@ export const SCENES: Record<string, Scene> = {
   'back-thigh-seated-single-leg': {
     actors: [
       {
-        from: { ...LONG_SIT, legL: [70, -110, -40], armR: { ik: 'self.kneeR', dx: -6, dy: -6 }, armL: { ik: 'self.kneeR', dx: -10, dy: -5 }, scale: { thighL: 0.8, shinL: 0.7 } },
-        to: { ...LONG_SIT, torso: 128, bend: 14, neck: 120, head: 108, legL: [70, -110, -40], armR: { ik: 'self.ankleR', dx: -2, dy: -4 }, armL: { ik: 'self.ankleR', dx: -6, dy: -3 }, scale: { thighL: 0.8, shinL: 0.7 } },
+        from: { ...LONG_SIT, depth: 3, legL: [70, -110, -40], armR: { ik: 'self.kneeR', dx: -6, dy: -6 }, armL: { ik: 'self.kneeR', dx: -10, dy: -5 }, scale: { thighL: 0.8, shinL: 0.7 } },
+        to: { ...LONG_SIT, depth: 3, torso: 128, bend: 14, neck: 120, head: 108, legL: [70, -110, -40], armR: { ik: 'self.ankleR', dx: -2, dy: -4 }, armL: { ik: 'self.ankleR', dx: -6, dy: -3 }, scale: { thighL: 0.8, shinL: 0.7 } },
       },
     ],
   },
@@ -323,15 +323,15 @@ export const SCENES: Record<string, Scene> = {
     actors: [
       {
         from: { ...STAND, x: 150, torso: 178, legR: [28, 28, 150], legL: [-6, -10], armR: { ik: 'self.kneeL', dx: 6, dy: -14 }, armL: { ik: 'self.kneeL', dx: 6, dy: -12 } },
-        to: { ...STAND, x: 142, torso: 128, neck: 125, head: 120, legR: [36, 36, 158], legL: [-14, -22], armR: { ik: 'self.kneeL', dx: 8, dy: -10 }, armL: { ik: 'self.kneeL', dx: 8, dy: -8 } },
+        to: { ...STAND, x: 140, torso: 122, neck: 117, head: 110, legR: [36, 36, 158], legL: [-14, -22], armR: { ik: 'self.kneeL', dx: 8, dy: -10 }, armL: { ik: 'self.kneeL', dx: 8, dy: -8 } },
       },
     ],
   },
   'back-thigh-partner-lying': {
     actors: [
       {
-        from: { ...SUPINE, x: 140, legR: [108, 108, 198] },
-        to: { ...SUPINE, x: 140, legR: [165, 165, 255] },
+        from: { ...SUPINE, x: 140, depth: 4, legR: [108, 108, 198] },
+        to: { ...SUPINE, x: 140, depth: 4, legR: [170, 170, 262] },
       },
       {
         role: 'partner',
@@ -344,8 +344,11 @@ export const SCENES: Record<string, Scene> = {
   'back-thigh-strap-lying': {
     actors: [
       {
-        from: { ...SUPINE, x: 160, legR: [115, 115, 205], armR: [150, 150, 150], armL: [148, 148, 150] },
-        to: { ...SUPINE, x: 160, legR: [168, 168, 258], armR: [160, 162, 162], armL: [158, 160, 162] },
+        // Like a reclining big-toe pose with a rope: starts with the leg flat on the floor and
+        // ends with it near vertical (≈85° hip flexion), knee straight, foot pulled toward the
+        // face; elbows bent beside the body, hands holding the strap above the chest.
+        from: { ...SUPINE, x: 160, depth: 4, legR: [90, 90, 182], armR: { ik: 'self.waist', dx: 6, dy: -17, bend: -1, end: 120 }, armL: { ik: 'self.waist', dx: 4, dy: -18, bend: -1, end: 120 } },
+        to: { ...SUPINE, x: 160, depth: 4, legR: [175, 175, 262], armR: { ik: 'self.waist', dx: 4, dy: -24, bend: -1, end: 165 }, armL: { ik: 'self.waist', dx: 2, dy: -25, bend: -1, end: 165 } },
       },
     ],
     front: [strap(['0.handR', ['0.toeR', 0, -2]])],
