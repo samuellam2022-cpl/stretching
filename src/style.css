@@ -756,6 +756,21 @@ svg {
   --label-text: #17201c;
   --map-body: #dfe6e3;
   --map-region: #c9d6d1;
+  /* Anatomy style: grey mannequin body, muscles in flesh tones, highlighted muscles in red/orange. */
+  --mq: #cfd5d8;
+  --mq-far: #b7bec2;
+  --mq-dark: #9ba3a8;
+  --mq-p: #dde1e3;
+  --mq-p-far: #c7cdd0;
+  --anat-base: #7c3a33;
+  --anat-neutral: #c88f84;
+  --anat-primary: #d1242f;
+  --anat-secondary: #ee8a1e;
+  --anat-fibre: rgba(60, 16, 12, 0.28);
+  --anat-tendon: #efe7d6;
+  --anat-tendon-edge: #b8a98c;
+  --anat-bone: #f3ecdc;
+  --anat-bone-edge: #a99b80;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -784,6 +799,20 @@ svg {
     --label-text: #e8efec;
     --map-body: #2a3531;
     --map-region: #3a4843;
+    --mq: #59656b;
+    --mq-far: #47525a;
+    --mq-dark: #3a4349;
+    --mq-p: #6a767c;
+    --mq-p-far: #56626a;
+    --anat-base: #5a2620;
+    --anat-neutral: #a5675d;
+    --anat-primary: #ff4a52;
+    --anat-secondary: #ffa23a;
+    --anat-fibre: rgba(40, 8, 6, 0.32);
+    --anat-tendon: #ddd3bf;
+    --anat-tendon-edge: #8f826a;
+    --anat-bone: #e4dccb;
+    --anat-bone-edge: #8c7f66;
   }
 }
 
@@ -819,6 +848,35 @@ svg {
   stroke-width: 2.4;
   stroke-linejoin: round;
 }
+
+/* Anatomy style: a plain grey mannequin, so the muscles drawn on the leg stand out. */
+.fig-mannequin [class^='fig-'] { fill: var(--mq); stroke: none; }
+.fig-mannequin [class^='fig-'].far { fill: var(--mq-far); }
+.fig-mannequin .fig-hair,
+.fig-mannequin .fig-p-hair { fill: var(--mq-dark); }
+.fig-mannequin .fig-eye,
+.fig-mannequin .fig-p-eye { display: none; }
+.fig-mannequin .fig-o { fill: var(--demo-bg); stroke: var(--demo-bg); stroke-width: 2.4; }
+.fig-mannequin-p [class^='fig-p'] { fill: var(--mq-p); }
+.fig-mannequin-p [class^='fig-p'].far { fill: var(--mq-p-far); }
+
+.anat-base { fill: var(--anat-base); stroke: var(--demo-bg); stroke-width: 1.2; }
+.anat-foot { fill: var(--mq); }
+.anat-belly { stroke: var(--anat-base); stroke-width: 0.45; stroke-linejoin: round; }
+.anat-neutral .anat-belly { fill: var(--anat-neutral); }
+.anat-primary .anat-belly { fill: var(--anat-primary); }
+.anat-secondary .anat-belly { fill: var(--anat-secondary); }
+.anat-fibre { fill: none; stroke: var(--anat-fibre); stroke-width: 0.35; stroke-linecap: round; }
+.anat-tendon {
+  fill: none;
+  stroke: var(--anat-tendon);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.anat-bone { fill: var(--anat-bone); stroke: var(--anat-bone-edge); stroke-width: 0.5; opacity: 0.9; }
+.anat-pelvis { fill: var(--anat-bone); stroke: var(--anat-bone-edge); stroke-width: 0.5; opacity: 0.35; }
+.anat-bone-line { fill: none; stroke: var(--anat-bone); stroke-width: 1.6; stroke-linecap: round; opacity: 0.45; }
 
 /* Muscle overlays: semi-transparent so the body shows through. */
 .mus-primary { fill: var(--mus-primary); opacity: 0.62; }

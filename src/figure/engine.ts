@@ -9,6 +9,8 @@
  * and neck) in roughly adult proportions: about 170 units tall standing.
  */
 
+import { ANATOMY_MUSCLES, anatomyLeg, type AnatomyResult } from './anatomy';
+
 export type ViewKind = 'side' | 'front';
 /** [upper segment, lower segment, hand/foot]. Hand/foot is optional. */
 export type Limb = [number, number, number?];
@@ -517,6 +519,11 @@ export interface RenderOpts {
   muscles?: Highlight[];
   /** Joints of actors already drawn in this scene (world coordinates). */
   others?: Joints[];
+  /**
+   * Anatomy style: the figure is drawn as a plain grey mannequin, and (for the
+   * main actor, side view) the near leg is drawn as bones and individual muscles.
+   */
+  anatomy?: boolean;
 }
 
 const LIMB_KEYS = ['armR', 'armL', 'legR', 'legL'] as const;
@@ -596,8 +603,12 @@ export function renderActor(pose: Pose, role: Role, opts: RenderOpts): ActorFram
     return outline + shapes.map((sh) => shapeToSvg(sh, `${pre}-${sh.mat ?? 'skin'}${far ? ' far' : ''}`)).join('');
   };
   const TORSO_PARTS = ['torso', 'glutes', 'gluteMed', 'piriformis'];
+  // Anatomical near leg: those muscles are drawn by the anatomy layer, not as overlays.
+  const anat = opts.anatomy && b.view === 'side' && role === 'main' ? anatomyFor(b, opts.muscles ?? []) : null;
+  if (anat) Object.assign(anchors, anat.anchors);
   const hl = (keys: string[]) =>
     (opts.muscles ?? [])
+      .filter((h) => !(anat && h.muscle && ANATOMY_MUSCLES.has(h.muscle)))
       .filter((h) => keys.includes(h.part) || (keys[0] === 'torso' && TORSO_PARTS.includes(h.part)))
       .map((h) => {
         const r = highlightSvg(b, h);
@@ -609,7 +620,7 @@ export function renderActor(pose: Pose, role: Role, opts: RenderOpts): ActorFram
   const front = b.view === 'front';
   const armR = draw('armR') + hl(['upperArmR', 'forearmR']);
   const armL = draw('armL', !front) + hl(['upperArmL', 'forearmL']);
-  const legR = draw('legR') + hl(['thighR', 'shinR', 'footR']);
+  const legR = (anat ? anat.svg : draw('legR')) + hl(['thighR', 'shinR', 'footR']);
   const legL = draw('legL', !front) + hl(['thighL', 'shinL', 'footL']);
   const torso = draw('torso') + hl(['torso']);
   const head = draw('neck') + hl(['neck']) + draw('head') + hl(['head']);
@@ -626,6 +637,8 @@ export function renderActor(pose: Pose, role: Role, opts: RenderOpts): ActorFram
     body = armL + legL + torso + head + legR + armR;
   }
 
+  if (opts.anatomy) body = `<g class="fig-mannequin${role === 'main' ? '' : ' fig-mannequin-p'}">${body}</g>`;
+
   const joints = b.joints;
   if (flipX !== undefined) {
     for (const j of Object.values(joints)) j.x = 2 * flipX - j.x;
@@ -633,6 +646,29 @@ export function renderActor(pose: Pose, role: Role, opts: RenderOpts): ActorFram
     body = `<g transform="translate(${f1(2 * flipX)} 0) scale(-1 1)">${body}</g>`;
   }
   return { svg: body, joints, anchors };
+}
+
+/** The anatomical near leg for a side-view figure, with the scene's muscle levels. */
+function anatomyFor(b: Built, muscles: Highlight[]): AnatomyResult {
+  const up = b.spine.dirs[0];
+  const levels: Record<string, MuscleLevel> = {};
+  // Secondary entries come first, so a muscle listed as both ends up primary.
+  for (const h of muscles) if (h.muscle && ANATOMY_MUSCLES.has(h.muscle)) levels[h.muscle] = h.level ?? 'primary';
+  const j = b.joints;
+  return anatomyLeg(
+    {
+      hip: j.hipR,
+      up,
+      fwd: frontOf(up, -1),
+      knee: j.kneeR,
+      ankle: j.ankleR,
+      heel: j.heelR,
+      toe: j.toeR,
+      thighR: [R.thigh[0], R.thigh[1]],
+      shinR: [R.shin[0], R.shin[1]],
+    },
+    levels,
+  );
 }
 
 function highlightSvg(b: Built, h: Highlight): { svg: string; anchor?: Pt } {
