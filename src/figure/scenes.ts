@@ -312,36 +312,55 @@ export const SCENES: Record<string, Scene> = {
 
   // ===== Back of thigh =====
   'back-thigh-seated-single-leg': {
+    timing: 'hold',
     actors: [
       {
-        from: { ...LONG_SIT, depth: 3, legL: [70, -110, -40], armR: { ik: 'self.kneeR', dx: -6, dy: -6 }, armL: { ik: 'self.kneeR', dx: -10, dy: -5 }, scale: { thighL: 0.8, shinL: 0.7 } },
-        to: { ...LONG_SIT, depth: 3, torso: 128, bend: 14, neck: 120, head: 108, legL: [70, -110, -40], armR: { ik: 'self.ankleR', dx: -2, dy: -4 }, armL: { ik: 'self.ankleR', dx: -6, dy: -3 }, scale: { thighL: 0.8, shinL: 0.7 } },
+        // Sit tall with the hands resting on the thigh, then hinge forward from the hips and let
+        // the hands slide down the shin only as far as is comfortable (not to the ankle).
+        // Elbows stay softly bent; the far hand sits just behind the near one.
+        from: { ...LONG_SIT, depth: 3, legL: [70, -110, -40], armR: { ik: 'self.aboveKneeR', dx: -9, dy: 1, bend: 1, glide: true }, armL: { ik: 'self.aboveKneeR', dx: -13, dy: 0, bend: 1, glide: true }, scale: { thighL: 0.8, shinL: 0.7 } },
+        to: { ...LONG_SIT, depth: 3, torso: 132, bend: 6, neck: 126, head: 116, legL: [70, -110, -40], armR: { ik: 'self.shinMidR', dx: 0, dy: 1, bend: 1, glide: true }, armL: { ik: 'self.shinMidR', dx: -5, dy: 0, bend: 1, glide: true }, scale: { thighL: 0.8, shinL: 0.7 } },
+        stagger: { torso: [0, 0.92], bend: [0.1, 1], neck: [0.08, 1], head: [0.12, 1], armR: [0.05, 1], armL: [0.08, 1] },
       },
     ],
   },
   'back-thigh-standing-heel': {
+    timing: 'hold',
     actors: [
       {
-        from: { ...STAND, x: 150, torso: 178, legR: [28, 28, 150], legL: [-6, -10], armR: { ik: 'self.kneeL', dx: 6, dy: -14 }, armL: { ik: 'self.kneeL', dx: 6, dy: -12 } },
-        to: { ...STAND, x: 140, torso: 122, neck: 117, head: 110, legR: [36, 36, 158], legL: [-14, -22], armR: { ik: 'self.kneeL', dx: 8, dy: -10 }, armL: { ik: 'self.kneeL', dx: 8, dy: -8 } },
+        // Front (right) heel planted on the floor, toes up, knee straight; back (left) knee softly
+        // bent, both feet stay where they are. The lean comes from hinging at the hips with a flat
+        // back: the hips travel back while the trunk tilts forward, then the head follows in line.
+        // Hands rest on the back thigh, just above the knee.
+        ground: 'pose',
+        from: { ...STAND, nearArmBehindLeg: true, x: 158, y: 117, torso: 178, bend: 0, neck: 176, head: 178, legR: { ik: { x: 200, y: 188 }, bend: -1, end: 165 }, legL: { ik: { x: 121, y: 193 }, bend: 1, end: 90 }, armR: { ik: 'self.midThighL', dx: 1, dy: -2, bend: 1, glide: true }, armL: { ik: 'self.midThighL', dx: -2, dy: -1, bend: 1, glide: true } },
+        to: { ...STAND, nearArmBehindLeg: true, x: 151, y: 123, torso: 114, bend: -2, neck: 111, head: 106, legR: { ik: { x: 200, y: 188 }, bend: -1, end: 165 }, legL: { ik: { x: 121, y: 193 }, bend: 1, end: 90 }, armR: { ik: 'self.aboveKneeL', dx: 2, dy: -3, bend: 1, glide: true }, armL: { ik: 'self.aboveKneeL', dx: -1, dy: -2, bend: 1, glide: true } },
+        stagger: { x: [0, 0.8], y: [0, 0.8], torso: [0.1, 1], bend: [0.1, 1], neck: [0.18, 1], head: [0.24, 1] },
       },
     ],
   },
   'back-thigh-partner-lying': {
+    timing: 'hold',
     actors: [
       {
-        from: { ...SUPINE, x: 140, depth: 4, legR: [108, 108, 198] },
-        to: { ...SUPINE, x: 140, depth: 4, legR: [170, 170, 262] },
+        // The lying person's other leg stays flat on the floor; both arms rest on the floor
+        // (the far one slightly away from the body so it can be seen).
+        from: { ...SUPINE, x: 140, depth: 4, legR: [104, 104, 194], legL: [91, 91, 181], armL: [124, 102, 96] },
+        to: { ...SUPINE, x: 140, depth: 4, legR: [170, 170, 262], legL: [91, 91, 181], armL: [124, 102, 96] },
       },
       {
+        // Kneels beside the raised leg: one hand holds the heel, the other rests just above the
+        // knee. The partner shuffles closer and comes up taller as the leg rises, so both hands
+        // stay on the leg throughout.
         role: 'partner',
         flip: true,
-        from: { ...KNEEL_TALL, x: 255, torso: 165, armR: { ik: '0.ankleR', dx: 2, dy: 4, bend: -1 }, armL: { ik: '0.kneeR', dx: 0, dy: -6, bend: -1 } },
-        to: { ...KNEEL_TALL, x: 235, torso: 172, armR: { ik: '0.ankleR', dx: 2, dy: 4, bend: -1 }, armL: { ik: '0.kneeR', dx: 0, dy: -6, bend: -1 } },
+        from: { ...KNEEL_TALL, x: 238, torso: 128, neck: 120, head: 112, armR: { ik: '0.heelR', dx: 0, dy: 0, bend: -1 }, armL: { ik: '0.aboveKneeR', dx: 0, dy: 0, bend: -1 } },
+        to: { ...KNEEL_TALL, x: 200, torso: 152, neck: 146, head: 140, armR: { ik: '0.heelR', dx: 0, dy: 0, bend: -1 }, armL: { ik: '0.aboveKneeR', dx: 0, dy: 0, bend: -1 } },
       },
     ],
   },
   'back-thigh-strap-lying': {
+    timing: 'hold',
     actors: [
       {
         // Like a reclining big-toe pose with a rope: starts with the leg flat on the floor and

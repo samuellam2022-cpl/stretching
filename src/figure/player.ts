@@ -14,6 +14,36 @@ export function cycleT(ms: number): number {
   return 1 - ease((u - 0.6) / 0.4);
 }
 
+/** Stretch-and-hold loop: rest → slow ease into the stretch → long hold with breathing → slow ease out. */
+const HOLD_CYCLE_MS = 11000;
+const REST_MS = 700;
+const IN_MS = 2600;
+const OUT_MS = 2400;
+const BREATH_MS = 3200;
+/** How far the pose eases back on each out-breath (fraction of the whole movement). */
+const BREATH_DEPTH = 0.045;
+
+/**
+ * Timing for "hold" scenes: 0 at rest, eases slowly to 1, then stays near 1 for most
+ * of the loop – easing back a little and in again with each breath – and finally
+ * eases slowly back to 0. No repetitive pumping.
+ */
+export function holdT(ms: number): number {
+  const u = ms % HOLD_CYCLE_MS;
+  const ease = (x: number) => (1 - Math.cos(Math.PI * Math.max(0, Math.min(1, x)))) / 2;
+  const holdStart = REST_MS + IN_MS;
+  const holdEnd = HOLD_CYCLE_MS - OUT_MS;
+  if (u < REST_MS) return 0;
+  if (u < holdStart) return ease((u - REST_MS) / IN_MS);
+  if (u < holdEnd) {
+    // Whole number of breaths so the hold starts and ends exactly at 1.
+    const n = Math.max(1, Math.round((holdEnd - holdStart) / BREATH_MS));
+    const phase = ((u - holdStart) / (holdEnd - holdStart)) * n;
+    return 1 - BREATH_DEPTH * (1 - Math.cos(2 * Math.PI * phase)) * 0.5;
+  }
+  return 1 - ease((u - holdEnd) / OUT_MS);
+}
+
 export interface DemoLabel {
   /** Muscle id. */
   id: string;
@@ -155,9 +185,10 @@ export function mountDemo(el: HTMLElement, demo: Demo): () => void {
     last = t;
   };
 
+  const timing = demo.scene.timing === 'hold' ? holdT : cycleT;
   const loop = (now: number) => {
     if (!start) start = now;
-    const t = cycleT(now - start);
+    const t = timing(now - start);
     if (Math.abs(t - last) > 0.003) paint(t);
     raf = requestAnimationFrame(loop);
   };

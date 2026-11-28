@@ -10,6 +10,27 @@ export interface Actor {
   from: Pose;
   /** End pose; if omitted the figure stays still. */
   to?: Pose;
+  /**
+   * Let body parts move at slightly different times, e.g. { x: [0, 0.7], torso: [0.15, 1] }:
+   * each listed field goes from start to end pose within its own part of the movement
+   * (with smooth easing), so the motion flows instead of every joint moving in lockstep.
+   */
+  stagger?: Partial<Record<PoseField, [number, number]>>;
+}
+
+export type PoseField = 'x' | 'y' | 'torso' | 'bend' | 'neck' | 'head' | 'armR' | 'armL' | 'legR' | 'legL' | 'scale';
+
+/** Pose of an actor at time t (0 = start pose, 1 = end pose). */
+function poseAt(a: Actor, t: number): Pose {
+  if (!a.to) return a.from;
+  const st = a.stagger;
+  if (!st) return lerpPose(a.from, a.to, t);
+  return lerpPose(a.from, a.to, t, (field) => {
+    const w = st[field as PoseField];
+    if (!w) return t;
+    const x = Math.max(0, Math.min(1, (t - w[0]) / (w[1] - w[0])));
+    return x * x * (3 - 2 * x);
+  });
 }
 
 export interface PropCtx {
@@ -54,6 +75,11 @@ export interface Scene {
   /** Where a muscle's overlay goes, when the default position for that muscle doesn't fit this pose. */
   hl?: Record<string, HighlightSpec[]>;
   arrow?: Arrow;
+  /**
+   * Animation timing. "reps" (default): move in and out continuously.
+   * "hold": ease slowly into the stretch, hold it with a gentle breathing movement, ease out.
+   */
+  timing?: 'reps' | 'hold';
 }
 
 /** Muscle ids of the stretch shown in the scene. */
@@ -141,7 +167,7 @@ export function frame(scene: Scene, t: number, muscles?: SceneMuscles): Frame {
   // Actors referencing a later actor are resolved in a second pass.
   for (let pass = 0; pass < 2; pass++) {
     scene.actors.forEach((a, i) => {
-      const pose = a.to ? lerpPose(a.from, a.to, t) : a.from;
+      const pose = poseAt(a, t);
       const fr = renderActor(pose, a.role ?? 'main', {
         ground: a.ground,
         floor,

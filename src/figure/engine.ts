@@ -28,6 +28,14 @@ export interface IK {
   end?: number;
   dx?: number;
   dy?: number;
+  /**
+   * Set by interpolation when the start and end poses reach for different joints:
+   * the target slides from `ik` to `ikTo` (fraction `ikMix`) instead of jumping.
+   */
+  ikTo?: Target;
+  ikMix?: number;
+  /** Opt in to sliding between different start/end targets (otherwise the target switches halfway). */
+  glide?: boolean;
 }
 export type LimbSpec = Limb | IK;
 export const isIK = (l: LimbSpec | undefined): l is IK => !!l && !Array.isArray(l);
@@ -384,6 +392,10 @@ function build(p: Resolved): Built {
       }
       joints[`knee${side}`] = mid;
       joints[`ankle${side}`] = end;
+      // Contact points on the leg's front surface: the thigh just above the knee, and the middle of the shin.
+      joints[`aboveKnee${side}`] = add(lerpPt(root, mid, 0.8), frontOf(d1, 1), lerp(r1[0], r1[1], 0.8));
+      joints[`midThigh${side}`] = add(lerpPt(root, mid, 0.5), frontOf(d1, 1), lerp(r1[0], r1[1], 0.5));
+      joints[`shinMid${side}`] = add(lerpPt(mid, end, 0.45), frontOf(d2, 1), lerp(r2[0], r2[1], 0.45));
       joints[`toe${side}`] = toe;
       joints[`heel${side}`] = heel;
     }
@@ -448,8 +460,11 @@ function lerpLimb(a: LimbSpec | undefined, b: LimbSpec | undefined, t: number): 
   if (!a) return b;
   if (!b) return a;
   if (isIK(a) && isIK(b)) {
+    // Different joints (or a joint and a point): resolve both later and slide between them.
+    const slide = !!(a.glide || b.glide) && a.ik !== b.ik && !a.ikTo && !b.ikTo;
     return {
-      ik: lerpTarget(a.ik, b.ik, t),
+      ik: slide ? a.ik : lerpTarget(a.ik, b.ik, t),
+      ...(slide ? { ikTo: b.ik, ikMix: t } : {}),
       bend: t < 0.5 ? a.bend : b.bend,
       end: lerpNum(a.end, b.end, t),
       dx: lerp(a.dx ?? 0, b.dx ?? 0, t),
@@ -466,22 +481,27 @@ function withDefaults(p: Pose): Pose {
   return { ...p, bend: p.bend ?? 0, neck, head: p.head ?? neck, armL: p.armL ?? p.armR, legL: p.legL ?? p.legR };
 }
 
-export function lerpPose(a0: Pose, b0: Pose, t: number): Pose {
+/**
+ * Interpolate two poses. `tf` can give a field its own progress (for staggered motion);
+ * by default every field uses t.
+ */
+export function lerpPose(a0: Pose, b0: Pose, t: number, tf?: (field: string) => number): Pose {
   const a = withDefaults(a0);
   const b = withDefaults(b0);
+  const k = (field: string) => (tf ? tf(field) : t);
   return {
     ...a,
-    x: lerp(a.x, b.x, t),
-    y: lerpNum(a.y, b.y, t),
-    torso: lerp(a.torso, b.torso, t),
-    bend: lerpNum(a.bend ?? 0, b.bend ?? 0, t),
-    neck: lerpNum(a.neck, b.neck, t),
-    head: lerpNum(a.head, b.head, t),
-    armR: lerpLimb(a.armR, b.armR, t)!,
-    armL: lerpLimb(a.armL, b.armL, t),
-    legR: lerpLimb(a.legR, b.legR, t)!,
-    legL: lerpLimb(a.legL, b.legL, t),
-    scale: lerpScale(a.scale, b.scale, t),
+    x: lerp(a.x, b.x, k('x')),
+    y: lerpNum(a.y, b.y, k('y')),
+    torso: lerp(a.torso, b.torso, k('torso')),
+    bend: lerpNum(a.bend ?? 0, b.bend ?? 0, k('bend')),
+    neck: lerpNum(a.neck, b.neck, k('neck')),
+    head: lerpNum(a.head, b.head, k('head')),
+    armR: lerpLimb(a.armR, b.armR, k('armR'))!,
+    armL: lerpLimb(a.armL, b.armL, k('armL')),
+    legR: lerpLimb(a.legR, b.legR, k('legR'))!,
+    legL: lerpLimb(a.legL, b.legL, k('legL')),
+    scale: lerpScale(a.scale, b.scale, k('scale')),
   };
 }
 
@@ -577,15 +597,18 @@ export function renderActor(pose: Pose, role: Role, opts: RenderOpts): ActorFram
       if (!isIK(spec)) continue;
       const side = key.endsWith('R') ? 'R' : 'L';
       const isArm = key.startsWith('arm');
-      let target: Pt | undefined;
-      if (typeof spec.ik === 'string') {
-        const [who, joint] = spec.ik.split('.');
-        if (who === 'self') target = b.joints[joint];
-        else {
-          const w = opts.others?.[Number(who)]?.[joint];
-          if (w) target = toLocal(w);
-        }
-      } else target = toLocal(spec.ik);
+      const resolve = (tg: Target): Pt | undefined => {
+        if (typeof tg !== 'string') return toLocal(tg);
+        const [who, joint] = tg.split('.');
+        if (who === 'self') return b.joints[joint];
+        const w = opts.others?.[Number(who)]?.[joint];
+        return w ? toLocal(w) : undefined;
+      };
+      let target = resolve(spec.ik);
+      if (target && spec.ikTo !== undefined) {
+        const to = resolve(spec.ikTo);
+        if (to) target = lerpPt(target, to, spec.ikMix ?? 0);
+      }
       if (!target) continue;
       target = { x: target.x + (flipX !== undefined ? -(spec.dx ?? 0) : spec.dx ?? 0), y: target.y + (spec.dy ?? 0) };
       const root = b.joints[isArm ? `shoulder${side}` : `hip${side}`];
