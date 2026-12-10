@@ -44,6 +44,34 @@ export function holdT(ms: number): number {
   return 1 - ease((u - holdEnd) / OUT_MS);
 }
 
+/** Length of each part of the contract–relax (PNF) loop, in ms. The push is the real 6 seconds. */
+const PNF = { rest: 600, raise: 3000, push: 6000, relax: 2000, higher: 2600, hold: 4800, lower: 2400 };
+const PNF_CYCLE_MS = Object.values(PNF).reduce((a, b) => a + b, 0);
+/** t at the first point of stretch; t = 1 is a little further. */
+const PNF_FIRST = 0.8;
+
+/** What the animation shows at one instant. */
+export interface Moment {
+  t: number;
+  /** How hard the stretched muscle is contracting (0–1). */
+  effort: number;
+  /** Index into scene.phases; −1 = no caption. */
+  phase: number;
+}
+
+/** Contract–relax: raise → push (the leg does NOT move, only the effort changes) → relax → a little higher, hold → lower. */
+export function pnfAt(ms: number): Moment {
+  let u = ms % PNF_CYCLE_MS;
+  const ease = (x: number) => (1 - Math.cos(Math.PI * Math.max(0, Math.min(1, x)))) / 2;
+  if (u < PNF.rest) return { t: 0, effort: 0, phase: 0 };
+  if ((u -= PNF.rest) < PNF.raise) return { t: PNF_FIRST * ease(u / PNF.raise), effort: 0, phase: 0 };
+  if ((u -= PNF.raise) < PNF.push) return { t: PNF_FIRST, effort: ease(u / 900) * ease((PNF.push - u) / 900), phase: 1 };
+  if ((u -= PNF.push) < PNF.relax) return { t: PNF_FIRST, effort: 0, phase: 2 };
+  if ((u -= PNF.relax) < PNF.higher) return { t: PNF_FIRST + (1 - PNF_FIRST) * ease(u / PNF.higher), effort: 0, phase: 3 };
+  if ((u -= PNF.higher) < PNF.hold) return { t: 1 - 0.03 * (1 - Math.cos((4 * Math.PI * u) / PNF.hold)) * 0.5, effort: 0, phase: 3 };
+  return { t: 1 - ease((u - PNF.hold) / PNF.lower), effort: 0, phase: -1 };
+}
+
 export interface DemoLabel {
   /** Muscle id. */
   id: string;
@@ -62,6 +90,8 @@ export interface Demo {
   labels: DemoLabel[];
   /** Caption for the movement arrow, in the current language. */
   arrowText: string;
+  /** Captions of scene.phases, in the current language. */
+  phaseText?: string[];
   /** Accessible description. */
   aria: string;
 }
@@ -158,6 +188,14 @@ interface Prepared {
   open: string;
   boxes: Box[];
   staticSvg: string;
+  /** Top of the picture, just below the labels. */
+  top: number;
+}
+
+/** Numbered caption of the current phase, in the top left corner of the picture. */
+function phaseSvg(demo: Demo, phase: number, top: number): string {
+  const text = demo.phaseText?.[phase];
+  return text ? `<text class="demo-arrow-text" x="8" y="${r1(top + 16)}">${phase + 1}. ${esc(text)}</text>` : '';
 }
 
 function prepare(demo: Demo): Prepared {
@@ -168,14 +206,17 @@ function prepare(demo: Demo): Prepared {
     open: `<svg class="demo-svg" viewBox="0 ${vb.y - band} ${w} ${vb.h + band}" role="img" aria-label="${esc(demo.aria)}">`,
     boxes,
     staticSvg: arrowSvg(demo.scene, esc(demo.arrowText)) + boxes.map(boxSvg).join(''),
+    top: vb.y,
   };
 }
+
+const lastPhaseOf = (demo: Demo): number => (demo.phaseText?.length ?? 0) - 1;
 
 /** A complete, static SVG of the demo at time t (used by the dev gallery). */
 export function svgFor(demo: Demo, t: number): string {
   const pre = prepare(demo);
   const fr = frame(demo.scene, t, demo.muscles);
-  return `${pre.open}<g>${fr.svg}</g><g>${leaders(pre.boxes, fr.anchors)}</g>${pre.staticSvg}</svg>`;
+  return `${pre.open}<g>${fr.svg}</g><g>${leaders(pre.boxes, fr.anchors)}</g>${pre.staticSvg}${phaseSvg(demo, lastPhaseOf(demo), pre.top)}</svg>`;
 }
 
 /**
@@ -186,32 +227,39 @@ export function svgFor(demo: Demo, t: number): string {
 export function mountDemo(el: HTMLElement, demo: Demo): () => void {
   const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
   const pre = prepare(demo);
-  el.innerHTML = `${pre.open}<g data-frame></g><g data-leaders></g>${pre.staticSvg}</svg>`;
+  el.innerHTML = `${pre.open}<g data-frame></g><g data-leaders></g>${pre.staticSvg}<g data-phase></g></svg>`;
   const frameG = el.querySelector<SVGGElement>('[data-frame]')!;
   const leaderG = el.querySelector<SVGGElement>('[data-leaders]')!;
+  const phaseG = el.querySelector<SVGGElement>('[data-phase]')!;
   let raf = 0;
   let last = -1;
+  let lastEffort = 0;
+  let lastPhase = -1;
   let start = 0;
 
-  const paint = (t: number) => {
-    const fr = frame(demo.scene, t, demo.muscles);
+  const paint = ({ t, effort, phase }: Moment) => {
+    const fr = frame(demo.scene, t, demo.muscles, effort);
     frameG.innerHTML = fr.svg;
     leaderG.innerHTML = leaders(pre.boxes, fr.anchors);
+    if (phase !== lastPhase) phaseG.innerHTML = phaseSvg(demo, phase, pre.top);
     last = t;
+    lastEffort = effort;
+    lastPhase = phase;
   };
 
-  const timing = demo.scene.timing === 'hold' ? holdT : cycleT;
+  const simple = demo.scene.timing === 'hold' ? holdT : cycleT;
+  const timing = demo.scene.timing === 'pnf' ? pnfAt : (ms: number): Moment => ({ t: simple(ms), effort: 0, phase: -1 });
   const loop = (now: number) => {
     if (!start) start = now;
-    const t = timing(now - start);
-    if (Math.abs(t - last) > 0.003) paint(t);
+    const m = timing(now - start);
+    if (Math.abs(m.t - last) > 0.003 || Math.abs(m.effort - lastEffort) > 0.02 || m.phase !== lastPhase) paint(m);
     raf = requestAnimationFrame(loop);
   };
 
   const apply = () => {
     cancelAnimationFrame(raf);
     if (mq.matches) {
-      paint(1);
+      paint({ t: 1, effort: 0, phase: lastPhaseOf(demo) });
       el.dataset.motion = 'reduced';
     } else {
       el.dataset.motion = 'on';

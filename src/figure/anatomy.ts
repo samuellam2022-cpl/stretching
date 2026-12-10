@@ -146,7 +146,7 @@ function smoothClosed(pts: Pt[]): string {
   return d + 'Z';
 }
 
-function capsulePath(a: Pt, b: Pt, ra: number, rb: number): string {
+export function capsulePath(a: Pt, b: Pt, ra: number, rb: number): string {
   const d = sub(b, a);
   const l = len(d) || 0.001;
   const ux = d.x / l;
@@ -169,7 +169,7 @@ function capsulePath(a: Pt, b: Pt, ra: number, rb: number): string {
 
 // ---------- muscle shapes ----------
 
-interface MuscleSpec {
+export interface MuscleSpec {
   /** Muscle id used for colour and labels ("" = context muscle without an id). */
   id: string;
   /** Origin → via points → insertion. */
@@ -186,7 +186,7 @@ interface MuscleSpec {
   bands?: number[];
 }
 
-interface Fan {
+export interface Fan {
   id: string;
   /** Points along the origin, and the matching points along the insertion. */
   origin: Pt[];
@@ -195,7 +195,7 @@ interface Fan {
   tendon?: boolean;
 }
 
-interface Drawn {
+export interface Drawn {
   svg: string;
   anchor: Pt;
 }
@@ -213,7 +213,7 @@ function widthAt(t: number, spec: MuscleSpec, w: number): number {
   return tendon + (w - tendon) * Math.pow(Math.sin((s * Math.PI) / 2), 0.8);
 }
 
-function muscleSvg(spec: MuscleSpec, cls: string): Drawn {
+export function muscleSvg(spec: MuscleSpec, cls: string): Drawn {
   const mid = sampleCurve(spec.path, SAMPLES);
   const L = polyLength(mid);
   // A stretched muscle gets longer and thinner (roughly constant volume).
@@ -280,7 +280,7 @@ function muscleSvg(spec: MuscleSpec, cls: string): Drawn {
 }
 
 /** A flat fan-shaped muscle: fibres run from each origin point to the matching insertion point. */
-function fanSvg(fan: Fan, cls: string): Drawn {
+export function fanSvg(fan: Fan, cls: string): Drawn {
   const N = 12;
   const o = sampleCurve(fan.origin, N);
   const ins = sampleCurve(fan.insertion, N);
@@ -311,9 +311,9 @@ function fanSvg(fan: Fan, cls: string): Drawn {
 
 // ---------- levels and drawing order ----------
 
-type Level = MuscleLevel | 'neutral';
+export type Level = MuscleLevel | 'neutral';
 
-interface Job {
+export interface Job {
   id: string;
   /** Anatomical layer: lower = deeper. */
   i: number;
@@ -321,7 +321,7 @@ interface Job {
 }
 
 /** Draw jobs: neutral muscles first, then secondary, then primary, so highlighted ones sit on top. */
-function drawJobs(jobs: Job[], levelOf: (id: string) => Level, anchors: Record<string, Pt>): string {
+export function drawJobs(jobs: Job[], levelOf: (id: string) => Level, anchors: Record<string, Pt>): string {
   const order = (id: string) => ({ neutral: 0, secondary: 1, primary: 2 })[levelOf(id)];
   let svg = '';
   for (const job of [...jobs].sort((a, b) => order(a.id) - order(b.id) || a.i - b.i)) {
@@ -424,7 +424,7 @@ function neutralFrames(fr: LegFrames): LegFrames {
   return { ...fr, hip, up: { x: 0, y: -1 }, fwd: { x: 1, y: 0 }, knee, ankle, heel: { x: -2.5, y: ankle.y + 3 }, toe: { x: 13, y: ankle.y + 4 } };
 }
 
-function drawLeg(fr: LegFrames, footD: string, levelOf: (id: string) => Level, anchors: Record<string, Pt>, near: boolean): string {
+function drawLeg(fr: LegFrames, footD: string, levelOf: (id: string) => Level, anchors: Record<string, Pt>, near: boolean, effort = 0): string {
   const { m, nT } = legMarks(fr);
   const rest = legSpecs(neutralFrames(fr)).map((s) => polyLength(sampleCurve(s.path, SAMPLES)));
   let svg =
@@ -435,7 +435,7 @@ function drawLeg(fr: LegFrames, footD: string, levelOf: (id: string) => Level, a
     // Pelvis (ilium + ischium), faint, so the sit bone – where the hamstrings start – can be seen.
     svg += `<path class="anat-pelvis" d="${smoothClosed([m.asis, m.crest, m.psis, m.sacrum, m.coccyx, m.sitBone, add(fr.hip, nT, 1.5), m.aiis])}"/>`;
   }
-  const jobs: Job[] = legSpecs(fr).map((s, i) => ({ id: s.id, i, draw: (cls: string) => muscleSvg({ ...s, rest: rest[i] }, cls) }));
+  const jobs: Job[] = legSpecs(fr).map((s, i) => ({ id: s.id, i, draw: (cls: string) => muscleSvg({ ...s, w: s.w * (HAMSTRING_PARTS.includes(s.id) ? 1 + 0.22 * effort : 1), rest: rest[i] }, cls) }));
   if (near) jobs.push({ id: 'gluteus-maximus', i: -1, draw: (cls) => fanSvg(gluteFan(fr), cls) });
   svg += drawJobs(jobs, levelOf, anchors);
   // Bony landmarks on top: sit bone (hamstring origin), kneecap, head of the fibula (biceps femoris insertion).
@@ -552,9 +552,10 @@ function drawHead(g: FigureGeom, up: Pt, fwd: Pt): string {
 /**
  * Draw every part of a side-view figure. `levels` gives primary/secondary for
  * highlighted muscle ids ("hamstrings" covers all three hamstring muscles) and
- * applies to the near (right) side; the far side is always neutral.
+ * applies to the near (right) side; the far side is always neutral. `effort` (0–1) makes the near
+ * hamstrings bulge, for stretches in which they contract.
  */
-export function anatomyFigure(g: FigureGeom, levels: Record<string, MuscleLevel>): AnatomyParts {
+export function anatomyFigure(g: FigureGeom, levels: Record<string, MuscleLevel>, effort = 0): AnatomyParts {
   const up = g.spine.dirs[0];
   const fwd = frontOf(up, -1);
   const topUp = g.spine.dirs[g.spine.dirs.length - 1];
@@ -579,7 +580,7 @@ export function anatomyFigure(g: FigureGeom, levels: Record<string, MuscleLevel>
     shinR: g.r.shin,
   });
   const out: AnatomyParts = {
-    legR: `<g class="anat">${drawLeg(leg('R'), g.footD.R, near, anchors, true)}</g>`,
+    legR: `<g class="anat">${drawLeg(leg('R'), g.footD.R, near, anchors, true, effort)}</g>`,
     legL: `<g class="anat anat-far">${drawLeg(leg('L'), g.footD.L, far, {}, false)}</g>`,
     armR: `<g class="anat">${drawArm(g, 'R', topUp, topFwd, near, anchors)}</g>`,
     armL: `<g class="anat anat-far">${drawArm(g, 'L', topUp, topFwd, far, {})}</g>`,

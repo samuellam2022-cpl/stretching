@@ -550,6 +550,8 @@ export interface RenderOpts {
    * main actor, side view) the near leg is drawn as bones and individual muscles.
    */
   anatomy?: boolean;
+  /** Anatomy style: how hard the main figure's near hamstrings are contracting (0–1). */
+  effort?: number;
 }
 
 const LIMB_KEYS = ['armR', 'armL', 'legR', 'legL'] as const;
@@ -634,7 +636,7 @@ export function renderActor(pose: Pose, role: Role, opts: RenderOpts): ActorFram
   const TORSO_PARTS = ['torso', 'glutes', 'gluteMed', 'piriformis'];
   // Anatomy style (side view): every part is drawn as muscles by the anatomy layer;
   // muscles it draws are not also drawn as overlays.
-  const anat = opts.anatomy && b.view === 'side' ? anatomyFor(b, role === 'main' ? opts.muscles ?? [] : []) : null;
+  const anat = opts.anatomy && b.view === 'side' ? anatomyFor(b, role === 'main' ? opts.muscles ?? [] : [], role === 'main' ? opts.effort : 0) : null;
   if (anat) Object.assign(anchors, anat.anchors);
   /** Just the background-coloured outline of a part, to separate it from what is behind. */
   const halo = (key: string) =>
@@ -688,7 +690,7 @@ export function renderActor(pose: Pose, role: Role, opts: RenderOpts): ActorFram
 }
 
 /** The anatomical drawing of a side-view figure, with the scene's muscle levels. */
-function anatomyFor(b: Built, muscles: Highlight[]): AnatomyParts {
+function anatomyFor(b: Built, muscles: Highlight[], effort = 0): AnatomyParts {
   const levels: Record<string, MuscleLevel> = {};
   // Secondary entries come first, so a muscle listed as both ends up primary.
   for (const h of muscles) if (h.muscle && ANATOMY_MUSCLES.has(h.muscle)) levels[h.muscle] = h.level ?? 'primary';
@@ -707,6 +709,7 @@ function anatomyFor(b: Built, muscles: Highlight[]): AnatomyParts {
       footD: { R: shape('legR', 2), L: shape('legL', 2) },
     },
     levels,
+    effort,
   );
 }
 

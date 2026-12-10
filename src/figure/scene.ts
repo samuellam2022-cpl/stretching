@@ -1,5 +1,6 @@
 import { lerpPose, renderActor, type Ground, type Highlight, type Joints, type MuscleLevel, type Pose, type Pt, type Role } from './engine';
 import { ANATOMY_TRIGGERS } from './anatomy';
+import { feetView, type FeetViewSpec } from './feetView';
 import { defaultHighlights, type HighlightSpec } from './muscleMap';
 
 export interface Actor {
@@ -16,12 +17,15 @@ export interface Actor {
    * (with smooth easing), so the motion flows instead of every joint moving in lockstep.
    */
   stagger?: Partial<Record<PoseField, [number, number]>>;
+  /** Work the pose out from t instead of moving straight from `from` to `to`. */
+  pose?: (t: number) => Pose;
 }
 
 export type PoseField = 'x' | 'y' | 'torso' | 'bend' | 'neck' | 'head' | 'armR' | 'armL' | 'legR' | 'legL' | 'scale';
 
 /** Pose of an actor at time t (0 = start pose, 1 = end pose). */
 function poseAt(a: Actor, t: number): Pose {
+  if (a.pose) return a.pose(t);
   if (!a.to) return a.from;
   const st = a.stagger;
   if (!st) return lerpPose(a.from, a.to, t);
@@ -39,6 +43,8 @@ export interface PropCtx {
   floor: number;
   w: number;
   h: number;
+  /** How hard the stretched muscle is contracting (0–1). */
+  effort: number;
 }
 export type Prop = (ctx: PropCtx) => string;
 
@@ -79,7 +85,13 @@ export interface Scene {
    * Animation timing. "reps" (default): move in and out continuously.
    * "hold": ease slowly into the stretch, hold it with a gentle breathing movement, ease out.
    */
-  timing?: 'reps' | 'hold';
+  timing?: 'reps' | 'hold' | 'pnf';
+  /** "pnf" timing (contract–relax): the caption of each phase. */
+  phases?: { en: string; zh: string }[];
+  /** Use the anatomy style whichever muscles are tagged (default: decided by usesAnatomy). */
+  anatomy?: boolean;
+  /** Seen from the feet end instead of from the side; `actors` is then empty. */
+  feet?: FeetViewSpec;
 }
 
 /** Muscle ids of the stretch shown in the scene. */
@@ -148,12 +160,21 @@ function highlightsFor(scene: Scene, muscles?: SceneMuscles): Highlight[] {
  * Other stretches keep the regular figure for now.
  */
 export function usesAnatomy(scene: Scene, muscles?: SceneMuscles): boolean {
+  if (scene.anatomy !== undefined) return scene.anatomy && !!muscles;
   if (!muscles || (scene.limb ?? 'R') !== 'R') return false;
   if ((scene.actors[mainIndex(scene)].from.view ?? 'side') !== 'side') return false;
   return muscles.primary.some((id) => ANATOMY_TRIGGERS.has(id));
 }
 
-export function frame(scene: Scene, t: number, muscles?: SceneMuscles): Frame {
+export function frame(scene: Scene, t: number, muscles?: SceneMuscles, effort = 0): Frame {
+  if (scene.feet) {
+    const levels: Record<string, MuscleLevel> = {};
+    for (const id of muscles?.secondary ?? []) levels[id] = 'secondary';
+    for (const id of muscles?.primary ?? []) levels[id] = 'primary';
+    const fr = feetView(scene.feet, t, levels);
+    const ctx: PropCtx = { j: [fr.joints], floor: 0, w: scene.w ?? DEFAULT_W, h: scene.h ?? DEFAULT_H, effort };
+    return { svg: (scene.back ?? []).map((p) => p(ctx)).join('') + fr.svg, joints: [fr.joints], anchors: fr.anchors };
+  }
   const w = scene.w ?? DEFAULT_W;
   const h = scene.h ?? DEFAULT_H;
   const floor = scene.floor === false ? h + 1000 : scene.floor ?? DEFAULT_FLOOR;
@@ -175,13 +196,14 @@ export function frame(scene: Scene, t: number, muscles?: SceneMuscles): Frame {
         muscles: i === main ? hls : undefined,
         others: joints,
         anatomy,
+        effort,
       });
       joints[i] = fr.joints;
       actorSvg[i] = fr.svg;
       if (i === main) anchors = fr.anchors;
     });
   }
-  const ctx: PropCtx = { j: joints, floor, w, h };
+  const ctx: PropCtx = { j: joints, floor, w, h, effort };
   const floorLine = scene.floor === false ? '' : `<rect class="floor" x="0" y="${floor}" width="${w}" height="${h - floor}"/>`;
   const svg =
     floorLine +

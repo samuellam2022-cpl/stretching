@@ -828,7 +828,102 @@ const ADDED: Record<string, Scene> = {
   },
 };
 
-Object.assign(SCENES, ADDED);
+// ===== Hamstrings: straps across / outward (seen from the feet) and contract–relax =====
+
+/** Contract–relax: angle of the raised leg above the floor at time t (0.8 = first point of stretch, 1 = a little higher). */
+const pnfLift = (t: number): number => (t < 0.8 ? 50 + 10 * (t / 0.8) : 60 + 10 * ((t - 0.8) / 0.2));
+const PNF_HIP = { x: 122, y: 186 };
+const toRad = (d: number) => (d * Math.PI) / 180;
+
+/** The partner kneels with the raised heel resting on one shoulder, rising off their heels as the leg goes up. */
+function pnfPartner(t: number): Pose {
+  const lift = pnfLift(t);
+  const c = Math.cos(toRad(lift));
+  const s = Math.sin(toRad(lift));
+  // The shoulder sits under the leg, just above the heel.
+  const shoulder = { x: PNF_HIP.x + 84 * c + 11 * s, y: PNF_HIP.y - 84 * s + 11 * c };
+  const lean = lift < 60 ? 14 + (60 - lift) * 2 : 14 - (lift - 60) * 0.5;
+  const pelvis = { x: shoulder.x + 47 * Math.sin(toRad(lean)), y: shoulder.y + 47 * Math.cos(toRad(lean)) };
+  // Knees on the floor, shins flat behind.
+  const thigh = (Math.acos(Math.max(0.1, Math.min(1, (191.5 - pelvis.y) / 43))) * 180) / Math.PI;
+  return {
+    ...pelvis,
+    torso: 180 - lean,
+    neck: 182,
+    head: 184,
+    // Both hands steady the leg, fingers round the front of the knee.
+    armR: { ik: '1.kneeR', dx: 5, dy: -3, bend: -1 },
+    armL: { ik: '1.aboveKneeR', dx: 7, dy: 1, bend: -1 },
+    legR: [thigh, -90, -90],
+    legL: [thigh + 2, -90, -90],
+  };
+}
+
+/** The lying person: one straight leg raised, the other leg and both arms on the floor. */
+function pnfLying(t: number): Pose {
+  const a = 90 + pnfLift(t);
+  return { ...SUPINE, ...PNF_HIP, depth: 4, legR: [a, a, a + 88], legL: [91, 91, 181], armL: [116, 100, 95] };
+}
+
+/** While pushing: a small arrow pressing the raised leg down toward the partner. */
+const pnfPush: Prop = ({ j, effort }) => {
+  if (effort < 0.02) return '';
+  const { kneeR: k, ankleR: a } = j[1];
+  const len = Math.hypot(a.x - k.x, a.y - k.y);
+  const u = { x: (a.x - k.x) / len, y: (a.y - k.y) / len };
+  // d = distance from the middle of the shin toward the back of the leg; w = sideways along the leg.
+  const p = (d: number, w = 0) => `${((k.x + a.x) / 2 - u.y * d + u.x * w).toFixed(1)} ${((k.y + a.y) / 2 + u.x * d + u.y * w).toFixed(1)}`;
+  return (
+    `<g opacity="${effort.toFixed(2)}"><path class="demo-arrow" d="M${p(-28)}L${p(-15)}"/>` +
+    `<path class="demo-arrow-head" d="M${p(-9)}L${p(-16, 3.6)}L${p(-16, -3.6)}Z"/></g>`
+  );
+};
+
+const FEET_MAT = mat(40, 112, 240, 110);
+
+const HAMSTRING_REST: Record<string, Scene> = {
+  'back-thigh-strap-crossbody': {
+    // Right leg straight up, strap in the left hand; drawn only a little across to the left, toes
+    // turned slightly in, hips staying on the floor. Seen from the feet, turned to the outer side.
+    timing: 'hold',
+    anatomy: true,
+    floor: false,
+    h: 230,
+    actors: [],
+    feet: { tilt: 14, turn: 12, yaw: 20, hand: 'L', x: 160, y: 168 },
+    back: [FEET_MAT],
+    arrow: { joint: 'toeR', label: { en: 'Draw the leg slightly across', zh: '將腳拉過中線少少' }, dy: -12, curve: -0.2, tx: 52, ty: -2 },
+  },
+  'back-thigh-strap-outward': {
+    // Right leg straight up, strap in the right hand; opens out to the right under control, toes
+    // turned slightly out, left hip staying on the floor. Seen from the feet, turned to the inner side.
+    timing: 'hold',
+    anatomy: true,
+    floor: false,
+    h: 230,
+    actors: [],
+    feet: { tilt: -35, turn: -12, yaw: -13, hand: 'R', x: 176, y: 168 },
+    back: [FEET_MAT],
+    arrow: { joint: 'toeR', label: { en: 'Let the leg open out', zh: '隻腳慢慢向外打開' }, dy: -12, curve: 0.2, tx: -40, ty: -2 },
+  },
+  'back-thigh-partner-pnf': {
+    timing: 'pnf',
+    anatomy: true,
+    phases: [
+      { en: 'Raise to first stretch', zh: '抬到啱啱有拉緊感' },
+      { en: 'Push down gently', zh: '輕輕向下頂' },
+      { en: 'Relax, breathe out', zh: '放鬆，呼氣' },
+      { en: 'A little higher, hold', zh: '抬高少少，保持' },
+    ],
+    actors: [
+      { role: 'partner', flip: true, ground: 'pose', from: pnfPartner(0), pose: pnfPartner },
+      { ground: 'pose', from: pnfLying(0), pose: pnfLying },
+    ],
+    front: [pnfPush],
+  },
+};
+
+Object.assign(SCENES, ADDED, HAMSTRING_REST);
 
 // ---------- cues and overlay tweaks for the original stretches ----------
 
