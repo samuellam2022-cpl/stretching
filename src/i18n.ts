@@ -104,6 +104,8 @@ const STRINGS = {
   segSide: { en: '{side} · set {n}', zh: '{side} · 第 {n} 組' },
   segments: { en: 'Timer steps (tap to start from one)', zh: '計時步驟（撳可以由嗰步開始）' },
   demoLabel: { en: 'Illustrated demonstration: {name}', zh: '{name}示範圖' },
+  demoHowTo: { en: 'How to do it', zh: '動作示範' },
+  demoMuscles: { en: 'Muscles stretched', zh: '拉到嘅肌肉' },
   legendPrimary: { en: 'Red = primary muscle', zh: '紅色 = 主要肌肉' },
   legendSecondary: { en: 'Orange = secondary muscle', zh: '橙色 = 次要肌肉' },
   demoReduced: { en: 'Reduce Motion is on, so the final position is shown.', zh: '已開啟「減少動態效果」，顯示最終姿勢。' },

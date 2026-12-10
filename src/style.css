@@ -992,6 +992,32 @@ svg {
   overflow: hidden;
 }
 
+.demo-heading {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.demo-gif { margin: 0 0 18px; }
+
+/* The GIFs have a white background, so keep it white in dark mode too. */
+.demo-gif img {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.demo-credit {
+  margin: 4px 0 0;
+  font-size: 11px;
+  text-align: center;
+  color: var(--muted);
+}
+
 .demo-legend,
 .demo-reduced {
   display: flex;
