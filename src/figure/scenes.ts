@@ -293,22 +293,17 @@ export const SCENES: Record<string, Scene> = {
     back: [wall(199, 'right')],
   },
   'front-thigh-side-lying-quad': {
-    // Lying on the left side, seen from directly above (so the top leg is seen side-on): head on
-    // the left arm, hips stacked, back straight; the right hand draws the heel to the buttock.
+    // Seen from in front and about 45° above, so the floor shows that the person is lying on their
+    // left side: head on the left arm, hips stacked, back straight. The right hand draws the heel
+    // to the buttock, behind the thigh, whose front faces the camera.
     timing: 'hold',
     anatomy: true,
     floor: false,
-    h: 124,
-    actors: [
-      {
-        ground: 62,
-        from: { x: 160, torso: -90, armL: [-94, -92, -90], armR: { ik: 'self.ankleR', dx: -1, bend: -1 }, legR: [88, -45, 0], legL: [90, 88, 170] },
-        to: { x: 160, torso: -90, armL: [-94, -92, -90], armR: { ik: 'self.ankleR', dx: -1, bend: -1 }, legR: [83, -77, -32], legL: [90, 88, 170] },
-      },
-    ],
-    back: [mat(16, 10, 288, 104)],
-    // Slim muscles side by side: numbers beside the thigh, each with a short tick.
-    spots: { 'rectus-femoris': [0.6, 6, -18], quadriceps: [0.8, 15, 14], 'hip-flexors': [0.4, -6, -18] },
+    h: 156,
+    actors: [],
+    sideLying: { x: 159, y: 108 },
+    spots: { quadriceps: [0.32, 0, 0], 'rectus-femoris': [0.62, 0, 0] },
+    back: [({ w, h }) => `<rect class="floor" x="0" y="32" width="${w}" height="${h - 32}"/>`],
   },
   'front-thigh-partner-prone': {
     // Face-down, forehead on the hands, hips and both thighs on the floor. The partner kneels
@@ -1012,7 +1007,7 @@ const TWEAKS: Record<string, Partial<Scene> & { facing?: 'back' }> = {
     arrow: { joint: 'head', label: { en: 'Fold forward', zh: '上身向前俯' }, dy: -16, curve: -0.3 },
   },
   'front-thigh-standing-quad': { arrow: { joint: 'heelR', label: { en: 'Heel toward buttock', zh: '腳跟拉向臀部' }, dx: -14, curve: -0.3, tx: -34 } },
-  'front-thigh-side-lying-quad': { arrow: { joint: 'heelR', label: { en: 'Heel toward buttock', zh: '腳跟拉向臀部' }, dx: 14, dy: 10, curve: 0.3, tx: 62, ty: 4 } },
+  'front-thigh-side-lying-quad': { arrow: { joint: 'heelR', label: { en: 'Heel toward buttock', zh: '腳跟拉向臀部' }, dx: 6, dy: -16, curve: -0.3, tx: 78, ty: -2 } },
   'front-thigh-partner-prone': { arrow: { joint: 'heelR', actor: 1, label: { en: 'Heel toward buttock', zh: '腳跟推向臀部' }, dx: 6, dy: -16, curve: -0.3, tx: 74, ty: 2 } },
   'front-thigh-strap-quad': { arrow: { joint: 'heelR', label: { en: 'Heel toward buttock', zh: '腳跟拉向臀部' }, dx: -2, dy: -14, curve: -0.3, tx: 14, ty: -2 } },
   'back-thigh-seated-single-leg': { arrow: { joint: 'head', label: { en: 'Hinge forward from the hips', zh: '由髖部向前摺' }, dy: -16, curve: -0.25 } },
