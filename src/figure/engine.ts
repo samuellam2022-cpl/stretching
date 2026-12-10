@@ -552,6 +552,8 @@ export interface RenderOpts {
    * main actor, side view) the near leg is drawn as bones and individual muscles.
    */
   anatomy?: boolean;
+  /** Anatomy style: primary/secondary for every tagged muscle or group id. */
+  levels?: Record<string, MuscleLevel>;
   /** Anatomy style: how hard the main figure's near hamstrings are contracting (0–1). */
   effort?: number;
 }
@@ -639,7 +641,7 @@ export function renderActor(pose: Pose, role: Role, opts: RenderOpts): ActorFram
   // Anatomy style (side view): every part of the person stretching is drawn as muscles by the
   // anatomy layer (which are then not also drawn as overlays). A partner stays a plain figure in
   // its own colour, so it is obvious who is stretching.
-  const anat = opts.anatomy && b.view === 'side' && role === 'main' ? anatomyFor(b, opts.muscles ?? [], opts.effort) : null;
+  const anat = opts.anatomy && b.view === 'side' && role === 'main' ? anatomyFor(b, opts.levels ?? {}, opts.effort) : null;
   if (anat) Object.assign(anchors, anat.anchors);
   /** Just the background-coloured outline of a part, to separate it from what is behind. */
   const halo = (key: string) =>
@@ -693,10 +695,7 @@ export function renderActor(pose: Pose, role: Role, opts: RenderOpts): ActorFram
 }
 
 /** The anatomical drawing of a side-view figure, with the scene's muscle levels. */
-function anatomyFor(b: Built, muscles: Highlight[], effort = 0): AnatomyParts {
-  const levels: Record<string, MuscleLevel> = {};
-  // Secondary entries come first, so a muscle listed as both ends up primary.
-  for (const h of muscles) if (h.muscle && ANATOMY_MUSCLES.has(h.muscle)) levels[h.muscle] = h.level ?? 'primary';
+function anatomyFor(b: Built, levels: Record<string, MuscleLevel>, effort = 0): AnatomyParts {
   const shape = (key: string, i: number) => b.parts[key]?.[i]?.d ?? '';
   const skin = (b.parts.head ?? []).filter((sh) => sh.mat === 'skin').map((sh) => shapeToSvg(sh, 'anat-skin')).join('');
   return anatomyFigure(

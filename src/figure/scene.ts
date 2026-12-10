@@ -172,10 +172,10 @@ export function usesAnatomy(scene: Scene, muscles?: SceneMuscles): boolean {
 }
 
 export function frame(scene: Scene, t: number, muscles?: SceneMuscles, effort = 0): Frame {
+  const levels: Record<string, MuscleLevel> = {};
+  for (const id of muscles?.secondary ?? []) levels[id] = 'secondary';
+  for (const id of muscles?.primary ?? []) levels[id] = 'primary';
   if (scene.feet) {
-    const levels: Record<string, MuscleLevel> = {};
-    for (const id of muscles?.secondary ?? []) levels[id] = 'secondary';
-    for (const id of muscles?.primary ?? []) levels[id] = 'primary';
     const fr = feetView(scene.feet, t, levels);
     const ctx: PropCtx = { j: [fr.joints], floor: 0, w: scene.w ?? DEFAULT_W, h: scene.h ?? DEFAULT_H, effort };
     return { svg: (scene.back ?? []).map((p) => p(ctx)).join('') + fr.svg, joints: [fr.joints], anchors: fr.anchors };
@@ -201,6 +201,7 @@ export function frame(scene: Scene, t: number, muscles?: SceneMuscles, effort = 
         muscles: i === main ? hls : undefined,
         others: joints,
         anatomy,
+        levels,
         effort,
       });
       joints[i] = fr.joints;
