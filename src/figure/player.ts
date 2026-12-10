@@ -87,15 +87,30 @@ function layoutLabels(demo: Demo, anchors: Record<string, Pt>, w: number, top: n
     .map((l) => ({
       ...l,
       ax: anchors[l.id].x,
-      w: Math.max(textW(l.title, 9.5) + textW(l.levelText, 6.5) + 14, textW(l.sub, 7.2)) + 10,
+      // textW overestimates long Latin names, so never let a box get wider than the picture.
+      w: Math.min(w - 6, Math.max(textW(l.title, 9.5) + textW(l.levelText, 6.5) + 14, textW(l.sub, 7.2)) + 10),
     }))
     .sort((a, b) => a.ax - b.ax);
   if (!items.length) return { boxes: [], band: 0 };
   const total = items.reduce((sum, i) => sum + i.w + 4, 0);
-  const rows = Math.max(1, Math.ceil(total / (w - 6)));
+  const wanted = Math.max(1, Math.ceil(total / (w - 6)));
+  let lines = Array.from({ length: wanted }, (_, r) => items.filter((_, i) => i % wanted === r));
+  const width = (line: typeof items) => line.reduce((sum, i) => sum + i.w + 4, -4);
+  const fits = (line: typeof items) => width(line) <= w - 6;
+  if (!lines.every(fits)) {
+    // Too wide together: regroup, widest first, each into the emptiest row with room for it.
+    lines = [];
+    for (const it of [...items].sort((a, b) => b.w - a.w)) {
+      const line = lines.filter((l) => fits([...l, it])).sort((a, b) => width(a) - width(b))[0];
+      if (line) line.push(it);
+      else lines.push([it]);
+    }
+    for (const l of lines) l.sort((a, b) => a.ax - b.ax);
+  }
+  const rows = lines.length;
   const boxes: Box[] = [];
   for (let r = 0; r < rows; r++) {
-    const row = items.filter((_, i) => i % rows === r);
+    const row = lines[r];
     // Start centred on the muscle, then push apart and keep inside the picture.
     const want = row.map((i) => i.ax - i.w / 2);
     const xs = [...want];
