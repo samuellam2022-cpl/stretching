@@ -1,5 +1,5 @@
-import type { Pt } from './engine';
-import { arrowSvg, DEFAULT_W, frame, sceneViewBox, type Scene, type SceneMuscles } from './scene';
+import type { Anchor, Pt } from './engine';
+import { arrowSvg, DEFAULT_W, frame, sceneViewBox, usesAnatomy, type Scene, type SceneMuscles } from './scene';
 
 /** Full cycle length: start → end → start. */
 const CYCLE_MS = 3000;
@@ -98,6 +98,8 @@ export interface Demo {
 
 const ROW_H = 30;
 const BOX_H = 25;
+/** Room for the number at the start of a label. */
+const BADGE = 13;
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -105,6 +107,8 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 const textW = (s: string, size: number) => [...s].reduce((w, ch) => w + (ch.charCodeAt(0) > 0x2e7f ? size : size * 0.56), 0);
 
 interface Box extends DemoLabel {
+  /** Number shown on the label and on its muscle (anatomy style). */
+  n?: number;
   x: number;
   y: number;
   w: number;
@@ -158,15 +162,87 @@ function layoutLabels(demo: Demo, anchors: Record<string, Pt>, w: number, top: n
   return { boxes, band: rows * ROW_H + 2 };
 }
 
+/** Anatomy style: numbered labels in rows above the picture, in order (no lines to the muscles). */
+function layoutNumbered(demo: Demo, anchors: Record<string, Anchor>, w: number, top: number): { boxes: Box[]; band: number } {
+  const rows: Omit<Box, 'x' | 'y'>[][] = [];
+  const width = (row: { w: number }[]) => row.reduce((sum, b) => sum + b.w + 4, -4);
+  demo.labels
+    .filter((l) => anchors[l.id])
+    .forEach((l, i) => {
+      const box = { ...l, n: i + 1, w: Math.min(w - 6, Math.max(textW(l.title, 9.5) + textW(l.levelText, 6.5) + 14, textW(l.sub, 7.2)) + BADGE + 10) };
+      const row = rows[rows.length - 1];
+      if (row && width([...row, box]) <= w - 6) row.push(box);
+      else rows.push([box]);
+    });
+  const boxes = rows.flatMap((row, r) => {
+    let x = (w - width(row)) / 2;
+    return row.map((b) => {
+      const placed = { ...b, x, y: top - (rows.length - r) * ROW_H + 2 };
+      x += b.w + 4;
+      return placed;
+    });
+  });
+  return { boxes, band: rows.length ? rows.length * ROW_H + 2 : 0 };
+}
+
+const numberSvg = (b: Box, x: number, y: number): string =>
+  `<g class="demo-num demo-num-${b.level}"><circle cx="${r1(x)}" cy="${r1(y)}" r="5.4"/><text x="${r1(x)}" y="${r1(y + 2.8)}" text-anchor="middle">${b.n}</text></g>`;
+
+/** Point at fraction f along a muscle's belly. */
+const along = (a: Anchor, f: number): Pt => a.track?.[Math.round(f * (a.track.length - 1))] ?? a;
+
+/**
+ * Choose where along each muscle its number goes: the middle if possible, otherwise further up or
+ * down so that neighbouring numbers don't touch, at the start and at the end of the movement.
+ */
+function chooseSpots(demo: Demo, boxes: Box[]): Record<string, number> {
+  const ends = [0, 1].map((t) => frame(demo.scene, t, demo.muscles).anchors);
+  const out: Record<string, number> = {};
+  const gap = (id: string, f: number): number =>
+    Math.min(
+      99,
+      ...ends.flatMap((an) =>
+        Object.entries(out).map(([other, g]) => {
+          const p = along(an[id], f);
+          const q = along(an[other], g);
+          return Math.hypot(p.x - q.x, p.y - q.y);
+        }),
+      ),
+    );
+  for (const { id } of boxes) {
+    const fixed = demo.scene.spots?.[id]?.[0];
+    const options = fixed !== undefined ? [fixed] : [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82];
+    out[id] = options.find((f) => gap(id, f) >= 13) ?? options.reduce((a, b) => (gap(id, b) > gap(id, a) ? b : a));
+  }
+  return out;
+}
+
+/** The numbers on the muscles. */
+const markers = (demo: Demo, boxes: Box[], anchors: Record<string, Anchor>, spots: Record<string, number>): string =>
+  boxes
+    .map((b) => {
+      if (!anchors[b.id]) return '';
+      const p = along(anchors[b.id], spots[b.id] ?? 0.5);
+      const [, dx, dy] = demo.scene.spots?.[b.id] ?? [0, 0, 0];
+      const tick =
+        dx || dy
+          ? `<g class="demo-tick demo-num-${b.level}"><path d="M${r1(p.x)} ${r1(p.y)}l${dx} ${dy}"/><circle cx="${r1(p.x)}" cy="${r1(p.y)}" r="1.5"/></g>`
+          : '';
+      return tick + numberSvg(b, p.x + dx, p.y + dy);
+    })
+    .join('');
+
 function boxSvg(b: Box): string {
+  const tx = b.x + 5 + (b.n ? BADGE : 0);
   const pillW = textW(b.levelText, 6.5) + 6;
   return (
     `<g class="demo-label demo-label-${b.level}">` +
     `<rect class="demo-label-box" x="${r1(b.x)}" y="${r1(b.y)}" width="${r1(b.w)}" height="${BOX_H}" rx="5"/>` +
-    `<text class="demo-label-title" x="${r1(b.x + 5)}" y="${r1(b.y + 11)}">${esc(b.title)}</text>` +
+    `<text class="demo-label-title" x="${r1(tx)}" y="${r1(b.y + 11)}">${esc(b.title)}</text>` +
     `<rect class="demo-label-pill" x="${r1(b.x + b.w - pillW - 4)}" y="${r1(b.y + 3.5)}" width="${r1(pillW)}" height="9.5" rx="4.75"/>` +
     `<text class="demo-label-level" x="${r1(b.x + b.w - pillW / 2 - 4)}" y="${r1(b.y + 10.6)}" text-anchor="middle">${esc(b.levelText)}</text>` +
-    `<text class="demo-label-sub" x="${r1(b.x + 5)}" y="${r1(b.y + 20.5)}">${esc(b.sub)}</text>` +
+    `<text class="demo-label-sub" x="${r1(tx)}" y="${r1(b.y + 20.5)}">${esc(b.sub)}</text>` +
+    (b.n ? numberSvg(b, b.x + 10, b.y + BOX_H / 2) : '') +
     `</g>`
   );
 }
@@ -186,7 +262,8 @@ const leaders = (boxes: Box[], anchors: Record<string, Pt>): string =>
 
 interface Prepared {
   open: string;
-  boxes: Box[];
+  /** What ties the labels to the muscles in one frame: numbers (anatomy style) or leader lines. */
+  pointers: (anchors: Record<string, Anchor>) => string;
   staticSvg: string;
   /** Top of the picture, just below the labels. */
   top: number;
@@ -201,10 +278,12 @@ function phaseSvg(demo: Demo, phase: number, top: number): string {
 function prepare(demo: Demo): Prepared {
   const w = demo.scene.w ?? DEFAULT_W;
   const vb = sceneViewBox(demo.scene);
-  const { boxes, band } = layoutLabels(demo, frame(demo.scene, 1, demo.muscles).anchors, w, vb.y);
+  const numbered = usesAnatomy(demo.scene, demo.muscles);
+  const { boxes, band } = (numbered ? layoutNumbered : layoutLabels)(demo, frame(demo.scene, 1, demo.muscles).anchors, w, vb.y);
+  const spots = numbered ? chooseSpots(demo, boxes) : {};
   return {
     open: `<svg class="demo-svg" viewBox="0 ${vb.y - band} ${w} ${vb.h + band}" role="img" aria-label="${esc(demo.aria)}">`,
-    boxes,
+    pointers: (anchors) => (numbered ? markers(demo, boxes, anchors, spots) : leaders(boxes, anchors)),
     staticSvg: arrowSvg(demo.scene, esc(demo.arrowText)) + boxes.map(boxSvg).join(''),
     top: vb.y,
   };
@@ -216,7 +295,7 @@ const lastPhaseOf = (demo: Demo): number => (demo.phaseText?.length ?? 0) - 1;
 export function svgFor(demo: Demo, t: number): string {
   const pre = prepare(demo);
   const fr = frame(demo.scene, t, demo.muscles);
-  return `${pre.open}<g>${fr.svg}</g><g>${leaders(pre.boxes, fr.anchors)}</g>${pre.staticSvg}${phaseSvg(demo, lastPhaseOf(demo), pre.top)}</svg>`;
+  return `${pre.open}<g>${fr.svg}</g><g>${pre.pointers(fr.anchors)}</g>${pre.staticSvg}${phaseSvg(demo, lastPhaseOf(demo), pre.top)}</svg>`;
 }
 
 /**
@@ -240,7 +319,7 @@ export function mountDemo(el: HTMLElement, demo: Demo): () => void {
   const paint = ({ t, effort, phase }: Moment) => {
     const fr = frame(demo.scene, t, demo.muscles, effort);
     frameG.innerHTML = fr.svg;
-    leaderG.innerHTML = leaders(pre.boxes, fr.anchors);
+    leaderG.innerHTML = pre.pointers(fr.anchors);
     if (phase !== lastPhase) phaseG.innerHTML = phaseSvg(demo, phase, pre.top);
     last = t;
     lastEffort = effort;

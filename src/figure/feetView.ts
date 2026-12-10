@@ -12,7 +12,7 @@
  * the feet its outer (lateral) side is on the left of the picture.
  */
 import { capsulePath, drawJobs, fanSvg, muscleSvg, type Job, type Level } from './anatomy';
-import type { Joints, MuscleLevel, Pt } from './engine';
+import type { Anchor, Joints, MuscleLevel, Pt } from './engine';
 
 type V = [number, number, number];
 
@@ -40,7 +40,7 @@ const GROUP_OF: Record<string, string> = {
   'it-band': 'lateral-thigh',
 };
 
-const SCALE = 1.3;
+const SCALE = 1.6;
 /** How far above the floor the camera looks down from, in degrees. */
 const PITCH = 26;
 /** Hip flexion of the raised leg. */
@@ -83,7 +83,7 @@ function trunk(y: number, deg: number): V {
 export interface FeetFrame {
   svg: string;
   joints: Joints;
-  anchors: Record<string, Pt>;
+  anchors: Record<string, Anchor>;
 }
 
 export function feetView(spec: FeetViewSpec, t: number, levels: Record<string, MuscleLevel>): FeetFrame {
@@ -97,7 +97,7 @@ export function feetView(spec: FeetViewSpec, t: number, levels: Record<string, M
   });
 
   const levelOf = (id: string): Level => levels[id] ?? levels[GROUP_OF[id]] ?? 'neutral';
-  const anchors: Record<string, Pt> = {};
+  const anchors: Record<string, Anchor> = {};
 
   // ---------- drawing helpers ----------
   const capsule = (a: V, b: V, ra: number, rb: number, cls: string) =>
@@ -117,7 +117,6 @@ export function feetView(spec: FeetViewSpec, t: number, levels: Record<string, M
     i: layer++,
     draw: (cls) => fanSvg({ id, origin: origin.map(at), insertion: insertion.map(at) }, cls),
   });
-  const bone = (p: V, r: number) => `<circle class="anat-bone" cx="${f1(at(p).x)}" cy="${f1(at(p).y)}" r="${f1(r * SCALE)}"/>`;
 
   // ---------- head and trunk (lying flat, back on the floor) ----------
   const hc = at([0, 70, 11]);
@@ -191,7 +190,6 @@ export function feetView(spec: FeetViewSpec, t: number, levels: Record<string, M
       () => 'neutral',
       {},
     ) +
-    bone(lt(1, 0, 0.95), 2.2) +
     limb([[[18, -86, 4.2], [20, -87, 17], 4, 3.2, 'anat-skin']]) +
     '</g>';
 
@@ -232,12 +230,12 @@ export function feetView(spec: FeetViewSpec, t: number, levels: Record<string, M
     // Buttock: from the sacrum and pelvis to the outer, upper thigh bone and IT band
     fan('gluteus-maximus', [add(hip, [-6, 8, -4]), add(hip, [1, -3, -9.5]), add(hip, [7, -6, -7])], [th(0.16, -0.95, 0.2), th(0.26, -0.6, 0.75), th(0.22, 0, 0.95)]),
     // Inner thigh
-    muscle('adductor-magnus', [add(sitBone, [2.5, 1, 1]), th(0.25, 0.62, 0.6), th(0.6, 0.78, 0.42), below(-3, 5, 1)], 4.4, [0.03, 0.75], 0.4),
-    muscle('gracilis', [pubis, th(0.35, 0.95, 0.2), th(0.8, 0.95, 0.25), below(1, 5.4, 1.5), pes], 2, [0.05, 0.7], 0.4),
+    muscle('adductor-magnus', [add(sitBone, [4, 1, 1]), th(0.25, 0.78, 0.45), th(0.6, 0.86, 0.35), below(-3, 5, 1)], 4, [0.03, 0.72], 0.35),
+    muscle('gracilis', [pubis, th(0.35, 1.02, -0.1), th(0.8, 1, 0.1), below(1, 5.4, 1), pes], 2.4, [0.05, 0.74], 0.45),
     // Hamstrings, deep to superficial
-    muscle('semimembranosus', [sitBone, th(0.3, 0.3, 0.85), th(0.7, 0.55, 0.75), below(2.5, 4, 2)], 3.7, [0.18, 0.88], 0.6),
+    muscle('semimembranosus', [sitBone, th(0.3, 0.32, 0.85), th(0.7, 0.5, 0.78), below(2.5, 4, 2)], 4, [0.18, 0.92], 0.66),
     muscle('biceps-femoris', [th(0.42, -0.35, 0.5), th(0.7, -0.65, 0.6), fibHead], 2.6, [0.08, 0.85], 0.55),
-    muscle('semitendinosus', [sitBone, th(0.3, 0.12, 0.95), th(0.66, 0.35, 0.92), below(1, 4.8, 2.5), pes], 3, [0.06, 0.6], 0.42),
+    muscle('semitendinosus', [sitBone, th(0.3, 0.02, 0.97), th(0.66, 0.15, 0.97), below(1, 4.8, 2.5), pes], 3.2, [0.06, 0.56], 0.45),
     muscle('biceps-femoris', [sitBone, th(0.3, -0.28, 0.9), th(0.7, -0.55, 0.8), fibHead], 3.9, [0.06, 0.85], 0.48),
     // Outer thigh: from the crest of the hip bone, down the side of the thigh, to the outer shin
     muscle('it-band', [add(hip, [-6, 10, 1]), th(0.2, -0.98, -0.02), th(0.7, -0.95, 0.12), below(2.5, -4.6, -1)], 1.5, [0.02, 0.98], 0.4),
@@ -249,9 +247,7 @@ export function feetView(spec: FeetViewSpec, t: number, levels: Record<string, M
   ];
   const legR =
     limb([[hip, knee, 9.9, 6.4, 'anat-base'], [knee, ankle, 6.5, 4.1, 'anat-base'], [toes, heel, 3.4, 3.9, 'anat-skin']]) +
-    drawJobs(legJobs, levelOf, anchors) +
-    bone(sitBone, 1.4) +
-    bone(fibHead, 1);
+    drawJobs(legJobs, levelOf, anchors);
 
   // A label for a whole group points at one of its muscles.
   for (const [id, group] of Object.entries(GROUP_OF)) if (levels[group] && anchors[id]) anchors[group] ??= anchors[id];

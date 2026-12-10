@@ -760,13 +760,15 @@ svg {
   --mq: #cfd5d8;
   --mq-far: #b7bec2;
   --mq-dark: #9ba3a8;
-  --mq-p: #dde1e3;
-  --mq-p-far: #c7cdd0;
-  --anat-base: #8e969c;
-  --anat-neutral: #e9ebed;
-  --anat-neutral-far: #c9ced2;
-  --anat-skin: #e3e6e8;
-  --anat-skin-far: #c4c9cd;
+  /* The partner: plain light blue-grey, so it's clear who is stretching. */
+  --mq-p: #a9c1d8;
+  --mq-p-far: #8faac4;
+  --anat-base: #bcc3c8;
+  --anat-base-far: #a7afb5;
+  --anat-neutral: #d9dde0;
+  --anat-neutral-far: #c0c6cb;
+  --anat-skin: #d9dde0;
+  --anat-skin-far: #bdc4c9;
   --anat-edge: rgba(70, 80, 90, 0.55);
   --anat-shade: rgba(40, 50, 60, 0.16);
   --anat-lit: rgba(255, 255, 255, 0.75);
@@ -774,9 +776,6 @@ svg {
   --anat-secondary: #ee8a1e;
   --anat-fibre: rgba(60, 70, 80, 0.22);
   --anat-tendon: #efe7d6;
-  --anat-tendon-edge: #b8a98c;
-  --anat-bone: #f3ecdc;
-  --anat-bone-edge: #a99b80;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -808,13 +807,14 @@ svg {
     --mq: #59656b;
     --mq-far: #47525a;
     --mq-dark: #3a4349;
-    --mq-p: #6a767c;
-    --mq-p-far: #56626a;
-    --anat-base: #2b3236;
-    --anat-neutral: #8b959b;
-    --anat-neutral-far: #6c757b;
-    --anat-skin: #858f95;
-    --anat-skin-far: #687177;
+    --mq-p: #5b82a8;
+    --mq-p-far: #486a8c;
+    --anat-base: #545e64;
+    --anat-base-far: #434c52;
+    --anat-neutral: #737d83;
+    --anat-neutral-far: #5a646a;
+    --anat-skin: #737d83;
+    --anat-skin-far: #586268;
     --anat-edge: rgba(10, 14, 18, 0.6);
     --anat-shade: rgba(0, 0, 0, 0.22);
     --anat-lit: rgba(255, 255, 255, 0.28);
@@ -822,9 +822,6 @@ svg {
     --anat-secondary: #ffa23a;
     --anat-fibre: rgba(10, 14, 18, 0.28);
     --anat-tendon: #ddd3bf;
-    --anat-tendon-edge: #8f826a;
-    --anat-bone: #e4dccb;
-    --anat-bone-edge: #8c7f66;
   }
 }
 
@@ -868,16 +865,21 @@ svg {
 .fig-mannequin .fig-p-hair { fill: var(--mq-dark); }
 .fig-mannequin .fig-eye,
 .fig-mannequin .fig-p-eye { display: none; }
-.fig-mannequin .fig-o { fill: var(--demo-bg); stroke: var(--demo-bg); stroke-width: 1.1; }
+.fig-mannequin .fig-o { fill: var(--demo-bg); stroke: var(--demo-bg); stroke-width: 0.9; }
 .fig-mannequin-p [class^='fig-p'] { fill: var(--mq-p); }
 .fig-mannequin-p [class^='fig-p'].far { fill: var(--mq-p-far); }
 
-/* Anatomy style: the whole figure as light-grey muscles (atlas look), highlighted muscles red/orange. */
+/* Anatomy style: a soft grey figure; only the target muscles (red/orange) get lines and detail. */
 .anat-base { fill: var(--anat-base); }
+.anat-far .anat-base { fill: var(--anat-base-far); }
+.anat-neutral .anat-shade { opacity: 0.45; }
 .anat-skin { fill: var(--anat-skin); }
 .anat-far .anat-skin { fill: var(--anat-skin-far); }
 .anat-belly { stroke: none; }
 .anat-edge { fill: none; stroke: var(--anat-edge); stroke-width: 0.4; stroke-linejoin: round; }
+/* A clear gap between neighbouring target muscles. */
+.anat-primary .anat-edge,
+.anat-secondary .anat-edge { stroke: var(--demo-bg); stroke-width: 0.9; }
 .anat-neutral .anat-belly { fill: var(--anat-neutral); }
 .anat-far .anat-neutral .anat-belly { fill: var(--anat-neutral-far); }
 .anat-primary .anat-belly { fill: var(--anat-primary); }
@@ -886,7 +888,6 @@ svg {
 .anat-lit { fill: none; stroke: var(--anat-lit); stroke-width: 0.6; stroke-linecap: round; }
 .anat-fibre { fill: none; stroke: var(--anat-fibre); stroke-width: 0.3; stroke-linecap: round; }
 .anat-band { fill: none; stroke: var(--anat-edge); stroke-width: 0.45; stroke-linecap: round; }
-.anat-slip { fill: var(--anat-neutral); stroke: var(--anat-edge); stroke-width: 0.35; }
 .anat-head-shade { fill: var(--anat-shade); }
 .anat-tendon {
   fill: none;
@@ -895,9 +896,6 @@ svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.anat-bone { fill: var(--anat-bone); stroke: var(--anat-bone-edge); stroke-width: 0.5; opacity: 0.9; }
-.anat-pelvis { fill: var(--anat-bone); stroke: var(--anat-bone-edge); stroke-width: 0.5; opacity: 0.35; }
-.anat-bone-line { fill: none; stroke: var(--anat-bone); stroke-width: 1.6; stroke-linecap: round; opacity: 0.45; }
 
 /* Muscle overlays: semi-transparent so the body shows through. */
 .mus-primary { fill: var(--mus-primary); opacity: 0.62; }
@@ -955,6 +953,15 @@ svg {
 .demo-leader-primary { stroke: var(--mus-primary); fill: var(--mus-primary); }
 .demo-leader-secondary { stroke: var(--mus-secondary); fill: var(--mus-secondary); }
 .demo-leader-dot { stroke: var(--label-bg); stroke-width: 0.8; }
+
+/* Number on a muscle and on its label: white in both themes, so it stands out on red and orange. */
+.demo-num circle { fill: #fff; stroke-width: 1.4; }
+.demo-num text { fill: #17201c; font-size: 8px; font-weight: 800; }
+.demo-num-primary circle { stroke: var(--mus-primary); }
+.demo-num-secondary circle { stroke: var(--mus-secondary); }
+
+.demo-tick path { fill: none; stroke: var(--text); stroke-width: 1; }
+.demo-tick circle { fill: var(--text); stroke: var(--demo-bg); stroke-width: 0.5; }
 
 /* Movement arrow */
 .demo-arrow {

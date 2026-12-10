@@ -342,19 +342,19 @@ export const SCENES: Record<string, Scene> = {
     timing: 'hold',
     actors: [
       {
-        // The lying person's other leg stays flat on the floor; both arms rest on the floor
-        // (the far one slightly away from the body so it can be seen).
-        from: { ...SUPINE, x: 140, depth: 4, legR: [104, 104, 194], legL: [91, 91, 181], armL: [124, 102, 96] },
-        to: { ...SUPINE, x: 140, depth: 4, legR: [170, 170, 262], legL: [91, 91, 181], armL: [124, 102, 96] },
-      },
-      {
         // Kneels beside the raised leg: one hand holds the heel, the other rests just above the
         // knee. The partner shuffles closer and comes up taller as the leg rises, so both hands
-        // stay on the leg throughout.
+        // stay on the leg throughout. Drawn first, so the arms don't cover the calf.
         role: 'partner',
         flip: true,
-        from: { ...KNEEL_TALL, x: 238, torso: 128, neck: 120, head: 112, armR: { ik: '0.heelR', dx: 0, dy: 0, bend: -1 }, armL: { ik: '0.aboveKneeR', dx: 0, dy: 0, bend: -1 } },
-        to: { ...KNEEL_TALL, x: 200, torso: 152, neck: 146, head: 140, armR: { ik: '0.heelR', dx: 0, dy: 0, bend: -1 }, armL: { ik: '0.aboveKneeR', dx: 0, dy: 0, bend: -1 } },
+        from: { ...KNEEL_TALL, x: 238, torso: 128, neck: 120, head: 112, armR: { ik: '1.heelR', dx: 0, dy: 0, bend: -1 }, armL: { ik: '1.aboveKneeR', dx: 0, dy: 0, bend: -1 } },
+        to: { ...KNEEL_TALL, x: 200, torso: 152, neck: 146, head: 140, armR: { ik: '1.heelR', dx: 0, dy: 0, bend: -1 }, armL: { ik: '1.aboveKneeR', dx: 0, dy: 0, bend: -1 } },
+      },
+      {
+        // The lying person's other leg stays flat on the floor. The near hand rests on the
+        // belly, so the arm doesn't cover the buttock; the far arm lies on the floor.
+        from: { ...SUPINE, x: 140, depth: 4, legR: [104, 104, 194], legL: [91, 91, 181], armR: { ik: 'self.waist', dx: -4, dy: -13, bend: -1, end: 95 }, armL: [124, 102, 96] },
+        to: { ...SUPINE, x: 140, depth: 4, legR: [170, 170, 262], legL: [91, 91, 181], armR: { ik: 'self.waist', dx: -4, dy: -13, bend: -1, end: 95 }, armL: [124, 102, 96] },
       },
     ],
   },
@@ -879,7 +879,7 @@ const pnfPush: Prop = ({ j, effort }) => {
   );
 };
 
-const FEET_MAT = mat(40, 112, 240, 110);
+const FEET_MAT = mat(24, 124, 272, 130);
 
 const HAMSTRING_REST: Record<string, Scene> = {
   'back-thigh-strap-crossbody': {
@@ -888,9 +888,9 @@ const HAMSTRING_REST: Record<string, Scene> = {
     timing: 'hold',
     anatomy: true,
     floor: false,
-    h: 230,
+    h: 262,
     actors: [],
-    feet: { tilt: 14, turn: 12, yaw: 20, hand: 'L', x: 160, y: 168 },
+    feet: { tilt: 14, turn: 12, yaw: 20, hand: 'L', x: 152, y: 192 },
     back: [FEET_MAT],
     arrow: { joint: 'toeR', label: { en: 'Draw the leg slightly across', zh: '將腳拉過中線少少' }, dy: -12, curve: -0.2, tx: 52, ty: -2 },
   },
@@ -900,9 +900,11 @@ const HAMSTRING_REST: Record<string, Scene> = {
     timing: 'hold',
     anatomy: true,
     floor: false,
-    h: 230,
+    h: 262,
     actors: [],
-    feet: { tilt: -35, turn: -12, yaw: -13, hand: 'R', x: 176, y: 168 },
+    feet: { tilt: -35, turn: -8, yaw: -17, hand: 'R', x: 182, y: 192 },
+    // Four slim muscles side by side: numbers beside the thigh, each with a short tick to its muscle.
+    spots: { semitendinosus: [0.5, -16, 4], semimembranosus: [0.8, -16, -6], gracilis: [0.7, 16, -8], 'adductor-magnus': [0.3, 17, 4] },
     back: [FEET_MAT],
     arrow: { joint: 'toeR', label: { en: 'Let the leg open out', zh: '隻腳慢慢向外打開' }, dy: -12, curve: 0.2, tx: -40, ty: -2 },
   },
@@ -964,7 +966,7 @@ const TWEAKS: Record<string, Partial<Scene> & { facing?: 'back' }> = {
   'front-thigh-strap-quad': { arrow: { joint: 'heelR', label: { en: 'Heel toward buttock', zh: '腳跟拉向臀部' }, dx: -10, dy: -8, curve: 0.3, tx: -34 } },
   'back-thigh-seated-single-leg': { arrow: { joint: 'head', label: { en: 'Hinge forward from the hips', zh: '由髖部向前摺' }, dy: -16, curve: -0.25 } },
   'back-thigh-standing-heel': { arrow: { joint: 'head', label: { en: 'Hinge forward, back flat', zh: '由髖部向前摺，背平直' }, dy: -16, curve: -0.25 } },
-  'back-thigh-partner-lying': { arrow: { joint: 'ankleR', actor: 0, label: { en: 'Straight leg raised', zh: '伸直腳慢慢抬高' }, dx: -12, dy: -10, curve: 0.25, tx: -36 } },
+  'back-thigh-partner-lying': { arrow: { joint: 'ankleR', actor: 1, label: { en: 'Straight leg raised', zh: '伸直腳慢慢抬高' }, dx: -12, dy: -10, curve: 0.25, tx: -84, ty: -6 } },
   'back-thigh-strap-lying': { arrow: { joint: 'ankleR', label: { en: 'Raise the straight leg', zh: '伸直腳拉高' }, dx: 16, curve: -0.25, tx: 34 } },
   'calves-wall-straight': { arrow: { joint: 'pelvis', label: { en: 'Lean in, heel down', zh: '向牆挨，腳跟貼地' }, dy: 34, dx: -30, curve: 0.2, ty: 44, tx: -10 } },
   'calves-wall-bent-knee': { arrow: { joint: 'pelvis', label: { en: 'Bend knees, heel down', zh: '屈膝下沉，腳跟貼地' }, dx: -34, curve: 0.2, tx: -30 } },

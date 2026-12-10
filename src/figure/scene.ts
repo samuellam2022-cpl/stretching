@@ -1,4 +1,4 @@
-import { lerpPose, renderActor, type Ground, type Highlight, type Joints, type MuscleLevel, type Pose, type Pt, type Role } from './engine';
+import { lerpPose, renderActor, type Anchor, type Ground, type Highlight, type Joints, type MuscleLevel, type Pose, type Pt, type Role } from './engine';
 import { ANATOMY_TRIGGERS } from './anatomy';
 import { feetView, type FeetViewSpec } from './feetView';
 import { defaultHighlights, type HighlightSpec } from './muscleMap';
@@ -88,6 +88,11 @@ export interface Scene {
   timing?: 'reps' | 'hold' | 'pnf';
   /** "pnf" timing (contract–relax): the caption of each phase. */
   phases?: { en: string; zh: string }[];
+  /**
+   * Where a muscle's number goes, if the automatic place isn't clear: [how far along the belly
+   * (0–1), shift x, shift y]. A shifted number gets a short tick to its muscle.
+   */
+  spots?: Record<string, [number, number, number]>;
   /** Use the anatomy style whichever muscles are tagged (default: decided by usesAnatomy). */
   anatomy?: boolean;
   /** Seen from the feet end instead of from the side; `actors` is then empty. */
@@ -108,7 +113,7 @@ export interface Frame {
   svg: string;
   joints: Joints[];
   /** Centre of each muscle overlay, by muscle id. */
-  anchors: Record<string, Pt>;
+  anchors: Record<string, Anchor>;
 }
 
 /** Render one frame. t = 0 → start pose, 1 → end pose. */
@@ -180,7 +185,7 @@ export function frame(scene: Scene, t: number, muscles?: SceneMuscles, effort = 
   const floor = scene.floor === false ? h + 1000 : scene.floor ?? DEFAULT_FLOOR;
   const joints: Joints[] = [];
   const actorSvg: string[] = [];
-  let anchors: Record<string, Pt> = {};
+  let anchors: Record<string, Anchor> = {};
   const main = mainIndex(scene);
   const hls = highlightsFor(scene, muscles);
   const anatomy = usesAnatomy(scene, muscles);
