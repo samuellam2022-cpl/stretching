@@ -77,6 +77,8 @@ export interface Pose {
 }
 
 export type Pt = { x: number; y: number };
+/** Centre of a highlighted muscle; `track` = points along its belly, start to end. */
+export type Anchor = Pt & { track?: Pt[] };
 export type Joints = Record<string, Pt>;
 
 /** Where to place the figure vertically. */
@@ -519,7 +521,7 @@ export interface ActorFrame {
   svg: string;
   joints: Joints;
   /** Centre of each highlighted muscle (by muscle id), for label leader lines. */
-  anchors: Record<string, Pt>;
+  anchors: Record<string, Anchor>;
 }
 
 const toDeg = (v: Pt) => (Math.atan2(v.x, v.y) * 180) / Math.PI;
@@ -550,6 +552,8 @@ export interface RenderOpts {
    * main actor, side view) the near leg is drawn as bones and individual muscles.
    */
   anatomy?: boolean;
+  /** Anatomy style: how hard the main figure's near hamstrings are contracting (0–1). */
+  effort?: number;
 }
 
 const LIMB_KEYS = ['armR', 'armL', 'legR', 'legL'] as const;
@@ -621,7 +625,7 @@ export function renderActor(pose: Pose, role: Role, opts: RenderOpts): ActorFram
   }
 
   const pre = role === 'main' ? 'fig' : 'fig-p';
-  const anchors: Record<string, Pt> = {};
+  const anchors: Record<string, Anchor> = {};
 
   // Each body part is drawn twice: a thin background-coloured outline of the whole part,
   // then the fills (skin, shirt, trousers…). Overlapping parts (an arm in front of the torso)
@@ -632,9 +636,10 @@ export function renderActor(pose: Pose, role: Role, opts: RenderOpts): ActorFram
     return outline + shapes.map((sh) => shapeToSvg(sh, `${pre}-${sh.mat ?? 'skin'}${far ? ' far' : ''}`)).join('');
   };
   const TORSO_PARTS = ['torso', 'glutes', 'gluteMed', 'piriformis'];
-  // Anatomy style (side view): every part is drawn as muscles by the anatomy layer;
-  // muscles it draws are not also drawn as overlays.
-  const anat = opts.anatomy && b.view === 'side' ? anatomyFor(b, role === 'main' ? opts.muscles ?? [] : []) : null;
+  // Anatomy style (side view): every part of the person stretching is drawn as muscles by the
+  // anatomy layer (which are then not also drawn as overlays). A partner stays a plain figure in
+  // its own colour, so it is obvious who is stretching.
+  const anat = opts.anatomy && b.view === 'side' && role === 'main' ? anatomyFor(b, opts.muscles ?? [], opts.effort) : null;
   if (anat) Object.assign(anchors, anat.anchors);
   /** Just the background-coloured outline of a part, to separate it from what is behind. */
   const halo = (key: string) =>
@@ -681,14 +686,14 @@ export function renderActor(pose: Pose, role: Role, opts: RenderOpts): ActorFram
   const joints = b.joints;
   if (flipX !== undefined) {
     for (const j of Object.values(joints)) j.x = 2 * flipX - j.x;
-    for (const j of Object.values(anchors)) j.x = 2 * flipX - j.x;
+    for (const a of Object.values(anchors)) for (const q of [a, ...(a.track ?? [])]) q.x = 2 * flipX - q.x;
     body = `<g transform="translate(${f1(2 * flipX)} 0) scale(-1 1)">${body}</g>`;
   }
   return { svg: body, joints, anchors };
 }
 
 /** The anatomical drawing of a side-view figure, with the scene's muscle levels. */
-function anatomyFor(b: Built, muscles: Highlight[]): AnatomyParts {
+function anatomyFor(b: Built, muscles: Highlight[], effort = 0): AnatomyParts {
   const levels: Record<string, MuscleLevel> = {};
   // Secondary entries come first, so a muscle listed as both ends up primary.
   for (const h of muscles) if (h.muscle && ANATOMY_MUSCLES.has(h.muscle)) levels[h.muscle] = h.level ?? 'primary';
@@ -707,6 +712,7 @@ function anatomyFor(b: Built, muscles: Highlight[]): AnatomyParts {
       footD: { R: shape('legR', 2), L: shape('legL', 2) },
     },
     levels,
+    effort,
   );
 }
 
