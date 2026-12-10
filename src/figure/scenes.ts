@@ -315,12 +315,11 @@ export const SCENES: Record<string, Scene> = {
     timing: 'hold',
     actors: [
       {
-        // Sit tall with the hands resting on the thigh, then hinge forward from the hips and let
-        // the hands slide down the shin only as far as is comfortable (not to the ankle).
-        // Elbows stay softly bent; the far hand sits just behind the near one.
-        from: { ...LONG_SIT, depth: 3, legL: [70, -110, -40], armR: { ik: 'self.aboveKneeR', dx: -9, dy: 1, bend: 1, glide: true }, armL: { ik: 'self.aboveKneeR', dx: -13, dy: 0, bend: 1, glide: true }, scale: { thighL: 0.8, shinL: 0.7 } },
-        to: { ...LONG_SIT, depth: 3, torso: 132, bend: 6, neck: 126, head: 116, legL: [70, -110, -40], armR: { ik: 'self.shinMidR', dx: 0, dy: 1, bend: 1, glide: true }, armL: { ik: 'self.shinMidR', dx: -5, dy: 0, bend: 1, glide: true }, scale: { thighL: 0.8, shinL: 0.7 } },
-        stagger: { torso: [0, 0.92], bend: [0.1, 1], neck: [0.08, 1], head: [0.12, 1], armR: [0.05, 1], armL: [0.08, 1] },
+        // Sit tall, then hinge forward from the hips about 35–40° with a flat back (no rounding, not
+        // lying on the leg). Arms stay nearly straight, elbows soft, hands resting lightly on the shin.
+        from: { ...LONG_SIT, depth: 3, legL: [70, -110, -40], armR: { ik: 'self.aboveKneeR', dx: 4, dy: -2, bend: -1, end: 70, glide: true }, armL: { ik: 'self.aboveKneeR', dx: 4, dy: -3, bend: -1, end: 70, glide: true }, scale: { thighL: 0.8, shinL: 0.7 } },
+        to: { ...LONG_SIT, depth: 3, torso: 145, bend: 0, neck: 143, head: 139, legL: [70, -110, -40], armR: { ik: 'self.shinMidR', dx: 9, dy: -2, bend: -1, end: 80, glide: true }, armL: { ik: 'self.shinMidR', dx: 9, dy: -3, bend: -1, end: 80, glide: true }, scale: { thighL: 0.8, shinL: 0.7 } },
+        stagger: { torso: [0, 0.97], neck: [0.02, 1], head: [0.06, 1], armR: [0.06, 1], armL: [0.06, 1] },
       },
     ],
   },
