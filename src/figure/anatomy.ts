@@ -19,6 +19,13 @@
  *      · Semimembranosus – medial and deeper; ends on the back of the inner tibia.
  *  - Gastrocnemius starts just ABOVE the knee (femoral condyles) and ends on the
  *    heel (Achilles tendon), so it is stretched by a straight knee + foot pulled up.
+ *  - Quadriceps end on the kneecap and, through its tendon, on the front of the shin, so
+ *    bending the knee stretches all of them.
+ *      · Rectus femoris – starts on the PELVIS (above the hip joint), so it is also
+ *        stretched by taking the thigh back or tucking the tailbone.
+ *      · Vastus lateralis – the outer quad; starts on the femur, so only the knee matters.
+ *  - Hip flexors (psoas major from the lower spine, iliacus from inside the pelvis) end at
+ *    the top of the femur. They are deep, so they are drawn only when they are a target.
  *  - Gluteus maximus runs from the back of the pelvis/sacrum to the upper femur.
  *
  * Simplified and not to scale. Sources for origins/insertions: StatPearls
@@ -65,6 +72,14 @@ export const ANATOMY_MUSCLES = new Set([
   'soleus',
   'gluteus-maximus',
   'quadriceps',
+  'rectus-femoris',
+  'vastus-lateralis',
+  'vastus-medialis',
+  'vastus-intermedius',
+  'hip-flexors',
+  'iliacus',
+  'psoas-major',
+  'tibialis-anterior',
   'it-band',
   'erector-spinae',
   'latissimus-dorsi',
@@ -80,6 +95,16 @@ export const ANATOMY_MUSCLES = new Set([
 ]);
 
 const HAMSTRING_PARTS = ['biceps-femoris', 'semitendinosus', 'semimembranosus'];
+/**
+ * Muscle groups and their muscles drawn here: a group's tag colours them all. The group's
+ * own number goes on the first one, which is the easiest to see from the side.
+ */
+const GROUPS: Record<string, string[]> = {
+  hamstrings: HAMSTRING_PARTS,
+  quadriceps: ['vastus-lateralis', 'rectus-femoris'],
+  'hip-flexors': ['psoas-major', 'iliacus'],
+};
+const groupOf = (id: string) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(id));
 /** Muscles that, when highlighted, switch a demo to this anatomical style. */
 export const ANATOMY_TRIGGERS = new Set(['hamstrings', ...HAMSTRING_PARTS]);
 
@@ -396,8 +421,8 @@ function legSpecs(fr: LegFrames): MuscleSpec[] {
   const { m, thigh, shin } = legMarks(fr);
   return [
     // Front of the thigh
-    { id: 'quadriceps', path: [m.trochanter, thigh(0.35, 0.3), thigh(0.75, 0.55), m.patella], w: 5.6, belly: [0.06, 0.9], peak: 0.45 },
-    { id: 'quadriceps', path: [m.aiis, thigh(0.3, 0.72), thigh(0.7, 0.7), m.patella, m.tibTuberosity], w: 3.7, belly: [0.08, 0.72], peak: 0.45 },
+    { id: 'vastus-lateralis', path: [m.trochanter, thigh(0.35, 0.3), thigh(0.75, 0.55), m.patella], w: 5.6, belly: [0.06, 0.9], peak: 0.45 },
+    { id: 'rectus-femoris', path: [m.aiis, thigh(0.3, 0.72), thigh(0.7, 0.7), m.patella, m.tibTuberosity], w: 3.7, belly: [0.08, 0.72], peak: 0.45 },
     // Hamstrings, deep to superficial
     { id: 'semimembranosus', path: [m.sitBone, thigh(0.3, -0.92), thigh(0.72, -0.95), m.smInsert], w: 3.2, belly: [0.22, 0.86], peak: 0.6 },
     { id: 'semitendinosus', path: [m.sitBone, thigh(0.28, -0.8), thigh(0.66, -0.82), shin(0.06, -0.45), m.pesAnserinus], w: 3.3, belly: [0.08, 0.55], peak: 0.4 },
@@ -410,6 +435,19 @@ function legSpecs(fr: LegFrames): MuscleSpec[] {
     { id: 'gastrocnemius', path: [m.condyleBack, shin(0.14, -1.1), shin(0.4, -1), shin(0.72, -0.6), m.achilles], w: 4.9, belly: [0.06, 0.6], peak: 0.38 },
     // Front of the lower leg
     { id: 'tibialis-anterior', path: [m.gerdy, shin(0.3, 0.75), shin(0.8, 0.65), lerpPt(fr.ankle, fr.toe, 0.45)], w: 2.4, belly: [0.08, 0.7], peak: 0.4 },
+  ];
+}
+
+/** Hip flexors: from the lower spine (psoas) and the inside of the pelvis (iliacus) to the top of the femur. */
+function hipFlexors(fr: LegFrames): MuscleSpec[] {
+  const { thigh } = legMarks(fr);
+  const P = (up: number, fwd: number) => add(add(fr.hip, fr.up, up), fr.fwd, fwd);
+  // Over the front rim of the pelvis, then back to the lesser trochanter.
+  const rim = P(2.5, 5);
+  const end = thigh(0.17, 0.05);
+  return [
+    { id: 'iliacus', path: [P(11.5, 2.5), P(7, 5), rim, end], w: 2.8, belly: [0.02, 0.82], peak: 0.4 },
+    { id: 'psoas-major', path: [P(23, -2), P(13, 2), rim, end], w: 2.6, belly: [0.04, 0.86], peak: 0.5 },
   ];
 }
 
@@ -440,7 +478,13 @@ function drawLeg(fr: LegFrames, footD: string, levelOf: (id: string) => Level, a
     `<path class="anat-base" d="${capsulePath(fr.knee, fr.ankle, fr.shinR[0], fr.shinR[1])}"/>` +
     `<path class="anat-skin" d="${footD}"/>`;
   const jobs: Job[] = legSpecs(fr).map((s, i) => ({ id: s.id, i, draw: (cls: string) => muscleSvg({ ...s, w: s.w * (HAMSTRING_PARTS.includes(s.id) ? 1 + 0.22 * effort : 1), rest: rest[i] }, cls) }));
-  if (near) jobs.push({ id: 'gluteus-maximus', i: -1, draw: (cls) => fanSvg(gluteFan(fr), cls) });
+  if (near) {
+    // The deep hip flexors are only shown when they are a target.
+    hipFlexors(fr).forEach((s, i) => {
+      if (levelOf(s.id) !== 'neutral') jobs.push({ id: s.id, i: 20 + i, draw: (cls) => muscleSvg(s, cls) });
+    });
+    jobs.push({ id: 'gluteus-maximus', i: -1, draw: (cls) => fanSvg(gluteFan(fr), cls) });
+  }
   svg += drawJobs(jobs, levelOf, anchors);
   return svg;
 }
@@ -557,8 +601,7 @@ export function anatomyFigure(g: FigureGeom, levels: Record<string, MuscleLevel>
   const topFwd = frontOf(topUp, -1);
   const near = (id: string): Level => {
     if (levels[id]) return levels[id];
-    if (HAMSTRING_PARTS.includes(id) && levels.hamstrings) return levels.hamstrings;
-    return 'neutral';
+    return levels[groupOf(id) ?? ''] ?? 'neutral';
   };
   const far = (): Level => 'neutral';
   const anchors: Record<string, Anchor> = {};
@@ -583,7 +626,10 @@ export function anatomyFigure(g: FigureGeom, levels: Record<string, MuscleLevel>
     head: `<g class="anat">${drawHead(g, topUp, topFwd)}</g>`,
     anchors,
   };
-  // The group label points at the biceps femoris (the hamstring seen from the side).
-  if (levels.hamstrings) anchors.hamstrings = anchors['biceps-femoris'] ?? anchors.semitendinosus;
+  // A group's label points at one of its muscles.
+  for (const [group, ids] of Object.entries(GROUPS)) {
+    const shown = ids.find((id) => anchors[id]);
+    if (levels[group] && shown) anchors[group] = anchors[shown];
+  }
   return out;
 }

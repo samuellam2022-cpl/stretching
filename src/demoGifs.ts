@@ -11,6 +11,7 @@ const BASE = 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@ad35ba
 
 const GIFS: Record<string, string> = {
   'back-thigh-strap-lying': 'hamstrings/reclining-big-toe-pose-with-rope.gif',
+  'front-thigh-partner-prone': 'quads/assisted-prone-lying-quads-stretch.gif',
 };
 
 export const demoGifFor = (stretchId: string): string | undefined =>

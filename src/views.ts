@@ -350,7 +350,7 @@ function listSection(title: string, items: Localized[], cls = ''): string {
 /** The picture area. Always reserves its space so the page doesn't jump when images arrive. */
 function mediaBlock(s: Stretch): string {
   const scene = sceneFor(s.id);
-  // Hamstring stretches have the new anatomy animation; the other scenes are still the old drawings.
+  // Hamstring and quadriceps stretches have the new anatomy animation; the other scenes are still the old drawings.
   const anatomy = !!scene && usesAnatomy(scene, s);
   const gif = demoGifFor(s.id);
   // main.ts removes this whole block if the GIF can't be loaded.
