@@ -7,7 +7,7 @@
  */
 import type { IK, Pose } from './engine';
 import { ball, block, mat, pt, roller, step, stool, strap, wall, type Prop, type Scene, type Arrow } from './scene';
-import { THIGH_SCENES } from './thighScenes';
+import { OUTER_THIGH_SCENES, THIGH_SCENES } from './thighScenes';
 import type { Scene3 } from './figure3d';
 
 // ---------- reusable poses ----------
@@ -452,7 +452,6 @@ const sofa =
     `<rect class="prop" x="${x}" y="${floor - seatH}" width="${w}" height="${seatH}" rx="5"/>`;
 
 const SIT_FLOOR_KNEES: Pose = { x: 150, torso: 190, armR: [-20, -15, -90], armL: [-22, -17, -90], legR: [128, 38, 90], legL: [130, 36, 90] };
-const TOP_LYING: Pose = { view: 'front', x: 110, torso: -90, armR: [80, 85], armL: [100, 95], legR: [90, 90], legL: [90, 90] };
 
 const ADDED: Record<string, Scene> = {
   // ===== Neck =====
@@ -775,42 +774,6 @@ const ADDED: Record<string, Scene> = {
     ],
     arrow: { joint: 'pelvis', label: { en: 'Tuck and shift hips forward', zh: '收尾龍骨，髖部向前推' }, dx: 20, dy: 6, curve: 0.2, tx: 46, ty: 8 },
   },
-  'hips-standing-cross-lean': {
-    actors: [
-      {
-        from: { ...STAND_FRONT, armR: [186, 182, 182], legR: [16, 12], legL: [-6, -4] },
-        to: { ...STAND_FRONT, x: 150, torso: 164, bend: 20, armR: [152, 140, 140], legR: [22, 18], legL: [-12, -10] },
-      },
-    ],
-    arrow: { joint: 'pelvis', label: { en: 'Push the hip out', zh: '髖部向外推' }, dx: -26, curve: 0.2, tx: -14, ty: 12 },
-  },
-  'hips-wall-tfl-lean': {
-    actors: [
-      {
-        from: { ...STAND_FRONT, x: 150, armR: IKP(98, 78, { bend: 1, end: 180 }), legR: [16, 12], legL: [-6, -4] },
-        to: { ...STAND_FRONT, x: 134, torso: 166, armR: IKP(98, 78, { bend: 1, end: 180 }), legR: [26, 22], legL: [-18, -16] },
-      },
-    ],
-    back: [wall(92)],
-    arrow: { joint: 'pelvis', label: { en: 'Hip sinks toward the wall', zh: '髖部向牆沉' }, dy: 22, curve: -0.2, ty: 12 },
-  },
-  'hips-partner-adduction': {
-    floor: false,
-    actors: [
-      {
-        ground: 112,
-        from: { ...TOP_LYING, x: 92 },
-        to: { ...TOP_LYING, x: 92, legR: [114, 114] },
-      },
-      {
-        role: 'partner',
-        ground: 112,
-        from: { view: 'front', facing: 'back', x: 296, torso: -90, armR: IKJ('0.ankleR', { dx: 6, bend: 1 }), armL: IKJ('0.ankleR', { dx: 8, dy: 3, bend: -1 }), legR: [90, 90], legL: [90, 90], scale: { thighR: 0.3, thighL: 0.3, shinR: 0.2, shinL: 0.2 } },
-      },
-    ],
-    back: [mat(16, 40, 290, 144)],
-    arrow: { joint: 'ankleR', actor: 0, label: { en: 'Leg drawn across', zh: '伸直腳拉過另一邊' }, dx: -34, curve: 0.2, tx: -4, ty: 34 },
-  },
 
   // ===== Thighs / calves =====
   'thighs-kneeling-heel-sit': {
@@ -960,6 +923,17 @@ const THIGH: Record<string, Scene> = {
     spots: { gracilis: [0.68, 0, 0], 'adductor-magnus': [0.5, 0, 0], 'adductor-longus': [0.5, 0, 0], hamstrings: [0.8, 0, 0] },
   }),
   'thighs-side-lunge': scene3(THIGH_SCENES.sideLunge, 212, { joint: 'pelvis', label: { en: 'Shift weight over the bent knee', zh: '重心移向屈膝嗰邊' }, dx: 44, dy: -74, curve: -0.2, tx: 14, ty: -12 }),
+
+  // Outer thigh. The IT band is drawn as a plain pale strip (fascia); the TFL is what lengthens.
+  'hips-standing-cross-lean': scene3(OUTER_THIGH_SCENES.crossLean, 290, { joint: 'hipL', label: { en: 'Push the hip out', zh: '髖部向外推' }, dx: 34, dy: 0, curve: 0.2, tx: 50 }, {
+    spots: { 'quadratus-lumborum': [0.5, -26, -4], 'gluteus-medius': [0.4, -28, -4], tfl: [0.4, -28, 8], 'it-band': [0.5, -24, 8] },
+  }),
+  'hips-wall-tfl-lean': scene3(OUTER_THIGH_SCENES.wallLean, 272, { joint: 'hipL', label: { en: 'Hip sinks toward the wall', zh: '髖部向牆沉' }, dx: 24, dy: 0, curve: 0.2, tx: 62, ty: 22 }, {
+    spots: { 'gluteus-medius': [0.2, -26, -10], 'gluteus-minimus': [0.6, -30, 2], tfl: [0.6, -26, 14], 'it-band': [0.5, -24, 10] },
+  }),
+  'hips-partner-adduction': scene3(OUTER_THIGH_SCENES.partnerAcross, 254, { joint: 'ankleR', label: { en: 'Leg drawn across', zh: '伸直腳拉過另一邊' }, dx: 22, dy: 8, curve: 0.2, tx: -30, ty: 42 }, {
+    spots: { tfl: [0.5, 8, -24], 'it-band': [0.6, 4, 22], 'gluteus-medius': [0.4, -4, 24] },
+  }),
 };
 
 Object.assign(SCENES, ADDED, HAMSTRING_REST, THIGH);

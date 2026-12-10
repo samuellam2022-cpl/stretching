@@ -874,7 +874,9 @@ svg {
 .anat-far .anat-base { fill: var(--anat-base-far); }
 .anat-neutral .anat-shade { opacity: 0.45; }
 /* IT band: fascia, so a plain pale strip whatever its tag. */
-.anat-fascia { fill: none; stroke: var(--anat-tendon); stroke-linecap: round; stroke-linejoin: round; }
+.anat-fascia,
+.anat-fascia-edge { fill: none; stroke: var(--anat-tendon); stroke-linecap: round; stroke-linejoin: round; }
+.anat-fascia-edge { stroke: var(--anat-edge); }
 .anat-skin { fill: var(--anat-skin); }
 .anat-edge-skin { fill: var(--anat-base); }
 .anat-far .anat-skin { fill: var(--anat-skin-far); }

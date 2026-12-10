@@ -368,7 +368,7 @@ export function renderScene3(scene: Scene3, t: number, levels: Record<string, Mu
         // Outer hip
         () => fan('gluteus-minimus', N(-1, 0.1), [pel(4, 7.5, 12), pel(0, 9, 13), pel(-3, 8, 12.5)], [add(trochanter, a, 2.5), trochanter, add(trochanter, a, -1)]),
         () => fan('gluteus-medius', N(-1, 0), [pel(5, 11, 12.5), crestSide, pel(-5, 11, 12)], [add(trochanter, a, 2), add(trochanter, d, 1), add(trochanter, a, -2.5)]),
-        () => muscle('tfl', N(-0.7, 0.7), [asis, th(0.06, -0.85, 0.6), th(0.3, -0.92, 0.35)], 2.7, [0.03, 0.92], 0.5),
+        () => muscle('tfl', N(-0.7, 0.7), [asis, th(0.06, -0.88, 0.6), th(0.34, -0.95, 0.35)], 3.4, [0.03, 0.94], 0.5),
         // Lower leg
         () => muscle('tibialis-anterior', N(-0.3, 1), [sh(0.04, -0.4, 0.6), sh(0.35, -0.4, 0.75), sh(0.95, 0, 0.6)], 2.3, [0.04, 0.75], 0.35),
         () => muscle('gastrocnemius', N(0.6, -0.7), [sh(0, 0.5, -0.5), sh(0.3, 0.65, -0.65), sh(0.6, 0.4, -0.5), sh(1, 0, -0.7)], 3.4, [0.04, 0.62], 0.4),
@@ -384,12 +384,13 @@ export function renderScene3(scene: Scene3, t: number, levels: Record<string, Mu
       if (main && (dot(N(-1, 0.1), toCam) > 0 || levelOf('it-band') !== 'neutral') && target) {
         const line = [th(0.26, -0.98, 0.3), th(0.6, -1, 0.15), th(0.94, -1, 0.1), add(add(Kn, v, 3), mS, -5)];
         if (levelOf('it-band') !== 'neutral') {
-          band = `<path class="anat-fascia" style="stroke-width:${f1(3.4 * K)}" d="${line.map(at).map((p, i) => `${i ? 'L' : 'M'}${f1(p.x)} ${f1(p.y)}`).join('')}"/>`;
+          const strip = (cls: string, w: number) => `<path class="${cls}" style="stroke-width:${f1(w)}" d="${line.map(at).map((p, i) => `${i ? 'L' : 'M'}${f1(p.x)} ${f1(p.y)}`).join('')}"/>`;
+          band = strip('anat-fascia-edge', 3.6 * K + 1) + strip('anat-fascia', 3.6 * K);
           const track = Array.from({ length: 11 }, (_, i) => at(mix(line[0], line[2], i / 10)));
           anchors['it-band'] = { ...track[5], track };
         }
       }
-      return body + (target ? '' : flush(true)) + band + (target ? flush(false, s) : '');
+      return body + (target ? flush(false, s) : flush(true)) + band;
     };
 
     const part: Record<Part, string> = { trunk, head, armR: arm('R'), armL: arm('L'), legR: leg('R'), legL: leg('L') };

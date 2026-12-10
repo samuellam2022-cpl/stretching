@@ -138,3 +138,126 @@ const sideLunge: Scene3 = {
 };
 
 export const THIGH_SCENES = { butterflySolo, butterflyPartner, straddle, sideLunge };
+
+// ---------- outer thigh ----------
+
+/** Feet flat, right leg crossed behind the left. */
+const crossedFeet = { legR: { to: [15, 15, 6] as V3, hint: [0, -1, 0] as V3, end: [-0.1, -1, -0.12] as V3 }, legL: { to: [0, -6, 6] as V3, hint: [0, -1, 0] as V3, end: [0.1, -1, -0.12] as V3 } };
+
+const crossLean: Scene3 = {
+  yaw: 42,
+  pitch: 8,
+  scale: 1.22,
+  x: 168,
+  y: 270,
+  legs: ['R'],
+  actors: [
+    {
+      pose: (t) => {
+        // Hip pushed out to the right, trunk leaning left in one plane (no forward bend).
+        const lean = rad(lerp(0, 32, t));
+        const up: V3 = [Math.sin(lean * 0.25), 0, Math.cos(lean * 0.25)];
+        const chestUp: V3 = [Math.sin(lean), 0, Math.cos(lean)];
+        const pelvis: V3 = [lerp(3, -17, t), 2, lerp(88, 85.5, t)];
+        const head: V3 = add(pelvis, [Math.sin(lean * 0.7) * 62, 0, Math.cos(lean * 0.7) * 62]);
+        return {
+          pelvis,
+          up,
+          chestUp,
+          front: [0, -1, 0],
+          neck: chestUp,
+          ...crossedFeet,
+          // Right arm overhead, following the lean; left hand on the hip.
+          armR: { to: add(head, [lerp(-12, 10, t), 0, lerp(42, 34, t)]), hint: [-1, 0, 0.4], end: [lerp(0.1, 0.8, t), 0, 0.7] },
+          armL: { to: add(pelvis, [17, -4, 8]), hint: [1, 0.3, 0], end: [-0.7, -0.5, -0.4] },
+        };
+      },
+    },
+  ],
+  back: () => '<rect class="floor" x="0" y="262" width="320" height="200"/>',
+  order: ['armL', 'trunk', 'legR', 'legL', 'head', 'armR'],
+};
+
+const wallLean: Scene3 = {
+  yaw: 24,
+  pitch: 8,
+  scale: 1.3,
+  x: 172,
+  y: 252,
+  legs: ['R'],
+  actors: [
+    {
+      pose: (t) => {
+        // One straight line from the feet to the head; the right hip sinks toward the wall.
+        const pelvis: V3 = [lerp(1, -17, t), 2, lerp(88, 85.5, t)];
+        const up: V3 = [lerp(0, 0.06, t), 0, 1];
+        return {
+          pelvis,
+          up,
+          front: [0, -1, 0],
+          ...crossedFeet,
+          // Right forearm upright on the wall; left hand on the hip.
+          armR: { to: [-42, -4, 158], hint: [-0.6, 0, -1], end: [0, 0, 1] },
+          armL: { to: add(pelvis, [17, -4, 8]), hint: [1, 0.3, 0], end: [-0.7, -0.5, -0.4] },
+        };
+      },
+    },
+  ],
+  back: (at) => {
+    const wall = ([[-47, -12, 0], [-47, 46, 0], [-47, 46, 196], [-47, -12, 196]] as V3[]).map(at);
+    return (
+      '<rect class="floor" x="0" y="244" width="320" height="200"/>' +
+      `<path class="prop" d="${wall.map((p, i) => `${i ? 'L' : 'M'}${f1(p.x)} ${f1(p.y)}`).join('')}Z"/>`
+    );
+  },
+  order: ['armL', 'trunk', 'legR', 'legL', 'head', 'armR'],
+};
+
+const partnerAcross: Scene3 = {
+  yaw: 10,
+  pitch: 42,
+  scale: 1.42,
+  x: 148,
+  y: 186,
+  legs: ['R'],
+  order: ['armL', 'legL', 'trunk', 'head', 'legR', 'armR'],
+  actors: [
+    {
+      // On the back, head to the left, seen from their right. Pelvis level, both knees straight.
+      pose: (t) => ({
+        pelvis: [0, 0, 11],
+        up: [-1, 0, 0],
+        front: [0, 0, 1],
+        neck: [-1, 0, 0.05],
+        face: [0, 0, 1],
+        legR: { to: [lerp(84, 78, t), lerp(-10, 27, t), lerp(14, 25, t)], hint: [0, 0, 1], end: [0.2, 0, 1] },
+        legL: { to: [84, 11, 6], hint: [0, 0, 1], end: [0.2, 0, 1] },
+        armR: { to: [-4, -36, 4], hint: [0, -1, 0], end: [1, -0.3, -0.1] },
+        armL: { to: [-6, 30, 4], hint: [0, 1, 0], end: [1, 0.2, -0.1] },
+      }),
+    },
+    {
+      // Kneels on the far side by the legs: one hand draws the ankle across, the other keeps the right hip down.
+      role: 'partner',
+      inFront: ['armR', 'armL'],
+      pose: (t, [person]: Body[]): Pose3 => {
+        const lean = lerp(44, 36, t);
+        const front: V3 = [-0.2, -1, 0];
+        return {
+          pelvis: [44, 64, 24],
+          up: [-0.12, -Math.sin(rad(lean)), Math.cos(rad(lean))],
+          front,
+          neck: [-0.1, -0.45, 0.9],
+          legR: { to: [34, 68, 5], hint: [-0.1, -1, 0], end: [0, 1, 0] },
+          legL: { to: [56, 68, 5], hint: [0.1, -1, 0], end: [0, 1, 0] },
+          // Facing the camera, so their left hand is on the right of the picture.
+          armL: { to: add(person.ankle.R, [-3, 4, 4]), hint: [1, 0, 0.3], end: [-0.2, -0.8, -0.5] },
+          armR: { to: add(person.hip.R, [5, 4, 13]), hint: [-1, 0.2, 0.3], end: [-0.6, -0.6, -0.4] },
+        };
+      },
+    },
+  ],
+  back: floorAndMat(96, -92, 112, -44, 40),
+};
+
+export const OUTER_THIGH_SCENES = { crossLean, wallLean, partnerAcross };
