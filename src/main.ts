@@ -274,6 +274,16 @@ app.addEventListener('click', (e) => {
   }
 });
 
+// A demo GIF that can't be loaded (offline, or removed from the CDN) disappears with its label and credit.
+// "error" events don't bubble, so listen in the capture phase.
+app.addEventListener(
+  'error',
+  (e) => {
+    if (e.target instanceof HTMLImageElement) e.target.closest('[data-demo-gif]')?.remove();
+  },
+  true,
+);
+
 // Body-map regions are focusable; Enter/Space selects like a tap.
 app.addEventListener('keydown', (e) => {
   const pick = (e.target as HTMLElement).closest<SVGElement>('[data-pick-muscle]');

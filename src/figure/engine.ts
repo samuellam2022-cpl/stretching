@@ -9,6 +9,8 @@
  * and neck) in roughly adult proportions: about 170 units tall standing.
  */
 
+import { ANATOMY_MUSCLES, anatomyFigure, type AnatomyParts } from './anatomy';
+
 export type ViewKind = 'side' | 'front';
 /** [upper segment, lower segment, hand/foot]. Hand/foot is optional. */
 export type Limb = [number, number, number?];
@@ -26,6 +28,14 @@ export interface IK {
   end?: number;
   dx?: number;
   dy?: number;
+  /**
+   * Set by interpolation when the start and end poses reach for different joints:
+   * the target slides from `ik` to `ikTo` (fraction `ikMix`) instead of jumping.
+   */
+  ikTo?: Target;
+  ikMix?: number;
+  /** Opt in to sliding between different start/end targets (otherwise the target switches halfway). */
+  glide?: boolean;
 }
 export type LimbSpec = Limb | IK;
 export const isIK = (l: LimbSpec | undefined): l is IK => !!l && !Array.isArray(l);
@@ -59,6 +69,11 @@ export interface Pose {
   leftArmFront?: boolean;
   /** Draw the near arm behind the near leg (e.g. hugging a knee from outside). */
   nearArmBehindLeg?: boolean;
+  /**
+   * Side view: shift the far hip and shoulder up the screen by this much, as if the
+   * camera were a little above the figure, so the far limbs don't hide behind the near ones.
+   */
+  depth?: number;
 }
 
 export type Pt = { x: number; y: number };
@@ -311,10 +326,11 @@ function build(p: Resolved): Built {
   const lateral = frontOf(topDir, -1); // in front view this is screen-right when upright
   const shoulderBase = add(neckBase, topDir, -L.shoulderDrop);
   const shoulderR = front ? add(shoulderBase, lateral, -L.shoulderHalf) : add(shoulderBase, torsoFrontN, -1);
-  const shoulderL = front ? add(shoulderBase, lateral, L.shoulderHalf) : shoulderR;
+  const depth = { x: (p.depth ?? 0) * 0.35, y: -(p.depth ?? 0) };
+  const shoulderL = front ? add(shoulderBase, lateral, L.shoulderHalf) : add(shoulderR, depth);
   const pelvisLat = frontOf(spineDirs[0], -1);
   const hipR = front ? add(pelvis, pelvisLat, -L.hipHalf) : pelvis;
-  const hipL = front ? add(pelvis, pelvisLat, L.hipHalf) : pelvis;
+  const hipL = front ? add(pelvis, pelvisLat, L.hipHalf) : add(pelvis, depth);
 
   const joints: Joints = { pelvis, neckBase, neckTop, head: headC, hipR, hipL, shoulderR, shoulderL };
   joints.chest = spinePts[Math.round(N * 0.72)];
@@ -376,6 +392,10 @@ function build(p: Resolved): Built {
       }
       joints[`knee${side}`] = mid;
       joints[`ankle${side}`] = end;
+      // Contact points on the leg's front surface: the thigh just above the knee, and the middle of the shin.
+      joints[`aboveKnee${side}`] = add(lerpPt(root, mid, 0.8), frontOf(d1, 1), lerp(r1[0], r1[1], 0.8));
+      joints[`midThigh${side}`] = add(lerpPt(root, mid, 0.5), frontOf(d1, 1), lerp(r1[0], r1[1], 0.5));
+      joints[`shinMid${side}`] = add(lerpPt(mid, end, 0.45), frontOf(d2, 1), lerp(r2[0], r2[1], 0.45));
       joints[`toe${side}`] = toe;
       joints[`heel${side}`] = heel;
     }
@@ -440,8 +460,11 @@ function lerpLimb(a: LimbSpec | undefined, b: LimbSpec | undefined, t: number): 
   if (!a) return b;
   if (!b) return a;
   if (isIK(a) && isIK(b)) {
+    // Different joints (or a joint and a point): resolve both later and slide between them.
+    const slide = !!(a.glide || b.glide) && a.ik !== b.ik && !a.ikTo && !b.ikTo;
     return {
-      ik: lerpTarget(a.ik, b.ik, t),
+      ik: slide ? a.ik : lerpTarget(a.ik, b.ik, t),
+      ...(slide ? { ikTo: b.ik, ikMix: t } : {}),
       bend: t < 0.5 ? a.bend : b.bend,
       end: lerpNum(a.end, b.end, t),
       dx: lerp(a.dx ?? 0, b.dx ?? 0, t),
@@ -458,22 +481,27 @@ function withDefaults(p: Pose): Pose {
   return { ...p, bend: p.bend ?? 0, neck, head: p.head ?? neck, armL: p.armL ?? p.armR, legL: p.legL ?? p.legR };
 }
 
-export function lerpPose(a0: Pose, b0: Pose, t: number): Pose {
+/**
+ * Interpolate two poses. `tf` can give a field its own progress (for staggered motion);
+ * by default every field uses t.
+ */
+export function lerpPose(a0: Pose, b0: Pose, t: number, tf?: (field: string) => number): Pose {
   const a = withDefaults(a0);
   const b = withDefaults(b0);
+  const k = (field: string) => (tf ? tf(field) : t);
   return {
     ...a,
-    x: lerp(a.x, b.x, t),
-    y: lerpNum(a.y, b.y, t),
-    torso: lerp(a.torso, b.torso, t),
-    bend: lerpNum(a.bend ?? 0, b.bend ?? 0, t),
-    neck: lerpNum(a.neck, b.neck, t),
-    head: lerpNum(a.head, b.head, t),
-    armR: lerpLimb(a.armR, b.armR, t)!,
-    armL: lerpLimb(a.armL, b.armL, t),
-    legR: lerpLimb(a.legR, b.legR, t)!,
-    legL: lerpLimb(a.legL, b.legL, t),
-    scale: lerpScale(a.scale, b.scale, t),
+    x: lerp(a.x, b.x, k('x')),
+    y: lerpNum(a.y, b.y, k('y')),
+    torso: lerp(a.torso, b.torso, k('torso')),
+    bend: lerpNum(a.bend ?? 0, b.bend ?? 0, k('bend')),
+    neck: lerpNum(a.neck, b.neck, k('neck')),
+    head: lerpNum(a.head, b.head, k('head')),
+    armR: lerpLimb(a.armR, b.armR, k('armR'))!,
+    armL: lerpLimb(a.armL, b.armL, k('armL')),
+    legR: lerpLimb(a.legR, b.legR, k('legR'))!,
+    legL: lerpLimb(a.legL, b.legL, k('legL')),
+    scale: lerpScale(a.scale, b.scale, k('scale')),
   };
 }
 
@@ -517,6 +545,11 @@ export interface RenderOpts {
   muscles?: Highlight[];
   /** Joints of actors already drawn in this scene (world coordinates). */
   others?: Joints[];
+  /**
+   * Anatomy style: the figure is drawn as a plain grey mannequin, and (for the
+   * main actor, side view) the near leg is drawn as bones and individual muscles.
+   */
+  anatomy?: boolean;
 }
 
 const LIMB_KEYS = ['armR', 'armL', 'legR', 'legL'] as const;
@@ -564,15 +597,18 @@ export function renderActor(pose: Pose, role: Role, opts: RenderOpts): ActorFram
       if (!isIK(spec)) continue;
       const side = key.endsWith('R') ? 'R' : 'L';
       const isArm = key.startsWith('arm');
-      let target: Pt | undefined;
-      if (typeof spec.ik === 'string') {
-        const [who, joint] = spec.ik.split('.');
-        if (who === 'self') target = b.joints[joint];
-        else {
-          const w = opts.others?.[Number(who)]?.[joint];
-          if (w) target = toLocal(w);
-        }
-      } else target = toLocal(spec.ik);
+      const resolve = (tg: Target): Pt | undefined => {
+        if (typeof tg !== 'string') return toLocal(tg);
+        const [who, joint] = tg.split('.');
+        if (who === 'self') return b.joints[joint];
+        const w = opts.others?.[Number(who)]?.[joint];
+        return w ? toLocal(w) : undefined;
+      };
+      let target = resolve(spec.ik);
+      if (target && spec.ikTo !== undefined) {
+        const to = resolve(spec.ikTo);
+        if (to) target = lerpPt(target, to, spec.ikMix ?? 0);
+      }
       if (!target) continue;
       target = { x: target.x + (flipX !== undefined ? -(spec.dx ?? 0) : spec.dx ?? 0), y: target.y + (spec.dy ?? 0) };
       const root = b.joints[isArm ? `shoulder${side}` : `hip${side}`];
@@ -596,8 +632,20 @@ export function renderActor(pose: Pose, role: Role, opts: RenderOpts): ActorFram
     return outline + shapes.map((sh) => shapeToSvg(sh, `${pre}-${sh.mat ?? 'skin'}${far ? ' far' : ''}`)).join('');
   };
   const TORSO_PARTS = ['torso', 'glutes', 'gluteMed', 'piriformis'];
+  // Anatomy style (side view): every part is drawn as muscles by the anatomy layer;
+  // muscles it draws are not also drawn as overlays.
+  const anat = opts.anatomy && b.view === 'side' ? anatomyFor(b, role === 'main' ? opts.muscles ?? [] : []) : null;
+  if (anat) Object.assign(anchors, anat.anchors);
+  /** Just the background-coloured outline of a part, to separate it from what is behind. */
+  const halo = (key: string) =>
+    (b.parts[key] ?? [])
+      .filter((sh) => sh.mat !== 'eye' && sh.mat !== 'hair')
+      .map((sh) => shapeToSvg(sh, 'fig-o'))
+      .join('');
+  const part = (key: keyof AnatomyParts & string, far = false) => (anat ? halo(key) + anat[key] : draw(key, far));
   const hl = (keys: string[]) =>
     (opts.muscles ?? [])
+      .filter((h) => !(anat && h.muscle && ANATOMY_MUSCLES.has(h.muscle)))
       .filter((h) => keys.includes(h.part) || (keys[0] === 'torso' && TORSO_PARTS.includes(h.part)))
       .map((h) => {
         const r = highlightSvg(b, h);
@@ -607,12 +655,14 @@ export function renderActor(pose: Pose, role: Role, opts: RenderOpts): ActorFram
       .join('');
 
   const front = b.view === 'front';
-  const armR = draw('armR') + hl(['upperArmR', 'forearmR']);
-  const armL = draw('armL', !front) + hl(['upperArmL', 'forearmL']);
-  const legR = draw('legR') + hl(['thighR', 'shinR', 'footR']);
-  const legL = draw('legL', !front) + hl(['thighL', 'shinL', 'footL']);
-  const torso = draw('torso') + hl(['torso']);
-  const head = draw('neck') + hl(['neck']) + draw('head') + hl(['head']);
+  const armR = part('armR') + hl(['upperArmR', 'forearmR']);
+  const armL = part('armL', !front) + hl(['upperArmL', 'forearmL']);
+  const legR = part('legR') + hl(['thighR', 'shinR', 'footR']);
+  const legL = part('legL', !front) + hl(['thighL', 'shinL', 'footL']);
+  const torso = part('torso') + hl(['torso']);
+  const head = anat
+    ? halo('neck') + halo('head') + anat.head + hl(['neck', 'head'])
+    : draw('neck') + hl(['neck']) + draw('head') + hl(['head']);
 
   let body: string;
   if (front) {
@@ -626,6 +676,8 @@ export function renderActor(pose: Pose, role: Role, opts: RenderOpts): ActorFram
     body = armL + legL + torso + head + legR + armR;
   }
 
+  if (opts.anatomy) body = `<g class="fig-mannequin${role === 'main' ? '' : ' fig-mannequin-p'}">${body}</g>`;
+
   const joints = b.joints;
   if (flipX !== undefined) {
     for (const j of Object.values(joints)) j.x = 2 * flipX - j.x;
@@ -633,6 +685,29 @@ export function renderActor(pose: Pose, role: Role, opts: RenderOpts): ActorFram
     body = `<g transform="translate(${f1(2 * flipX)} 0) scale(-1 1)">${body}</g>`;
   }
   return { svg: body, joints, anchors };
+}
+
+/** The anatomical drawing of a side-view figure, with the scene's muscle levels. */
+function anatomyFor(b: Built, muscles: Highlight[]): AnatomyParts {
+  const levels: Record<string, MuscleLevel> = {};
+  // Secondary entries come first, so a muscle listed as both ends up primary.
+  for (const h of muscles) if (h.muscle && ANATOMY_MUSCLES.has(h.muscle)) levels[h.muscle] = h.level ?? 'primary';
+  const shape = (key: string, i: number) => b.parts[key]?.[i]?.d ?? '';
+  const skin = (b.parts.head ?? []).filter((sh) => sh.mat === 'skin').map((sh) => shapeToSvg(sh, 'anat-skin')).join('');
+  return anatomyFigure(
+    {
+      joints: b.joints,
+      spine: b.spine,
+      r: { thigh: [R.thigh[0], R.thigh[1]], shin: [R.shin[0], R.shin[1]], upperArm: [R.upperArm[0], R.upperArm[1]], forearm: [R.forearm[0], R.forearm[1]] },
+      torsoD: shape('torso', 0),
+      neckD: shape('neck', 0),
+      headSvg: skin,
+      // Arm shapes: [upper arm, forearm, sleeve, hand]; leg shapes: [thigh, shin, foot].
+      handD: { R: shape('armR', 3), L: shape('armL', 3) },
+      footD: { R: shape('legR', 2), L: shape('legL', 2) },
+    },
+    levels,
+  );
 }
 
 function highlightSvg(b: Built, h: Highlight): { svg: string; anchor?: Pt } {

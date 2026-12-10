@@ -17,6 +17,8 @@ import {
   type StretchBuckets,
 } from './data';
 import { favouriteIds, isFavourite } from './favourites';
+import { demoGifFor } from './demoGifs';
+import { usesAnatomy } from './figure/scene';
 import { sceneFor } from './figure/scenes';
 import { HAMSTRING_IDS, hamstringMapSvg } from './hamstringMap';
 import { getLang, loc, locOther, t } from './i18n';
@@ -347,8 +349,21 @@ function listSection(title: string, items: Localized[], cls = ''): string {
 
 /** The picture area. Always reserves its space so the page doesn't jump when images arrive. */
 function mediaBlock(s: Stretch): string {
-  if (SHOW_LEGACY_DEMO && sceneFor(s.id)) {
-    return `<div class="demo" data-demo="${esc(s.id)}"></div>
+  const scene = sceneFor(s.id);
+  // Hamstring stretches have the new anatomy animation; the other scenes are still the old drawings.
+  const anatomy = !!scene && usesAnatomy(scene, s);
+  const gif = demoGifFor(s.id);
+  // main.ts removes this whole block if the GIF can't be loaded.
+  const howTo = gif
+    ? `<figure class="demo-gif" data-demo-gif>
+          <figcaption class="demo-heading">${t('demoHowTo')}</figcaption>
+          <img src="${esc(gif)}" alt="${esc(loc(s.name))}" width="360" height="360" referrerpolicy="no-referrer" />
+          <p class="demo-credit">Demo: ExerciseGymGifsDB</p>
+        </figure>`
+    : '';
+  if (scene && (anatomy || SHOW_LEGACY_DEMO)) {
+    return `${howTo}${anatomy ? `<p class="demo-heading">${t('demoMuscles')}</p>` : ''}
+        <div class="demo" data-demo="${esc(s.id)}"></div>
         <p class="demo-legend">
           <span><span class="demo-swatch swatch-primary" aria-hidden="true"></span>${t('legendPrimary')}</span>
           ${s.secondary.length ? `<span><span class="demo-swatch swatch-secondary" aria-hidden="true"></span>${t('legendSecondary')}</span>` : ''}

@@ -1,4 +1,5 @@
 import { lerpPose, renderActor, type Ground, type Highlight, type Joints, type MuscleLevel, type Pose, type Pt, type Role } from './engine';
+import { ANATOMY_TRIGGERS } from './anatomy';
 import { defaultHighlights, type HighlightSpec } from './muscleMap';
 
 export interface Actor {
@@ -9,6 +10,27 @@ export interface Actor {
   from: Pose;
   /** End pose; if omitted the figure stays still. */
   to?: Pose;
+  /**
+   * Let body parts move at slightly different times, e.g. { x: [0, 0.7], torso: [0.15, 1] }:
+   * each listed field goes from start to end pose within its own part of the movement
+   * (with smooth easing), so the motion flows instead of every joint moving in lockstep.
+   */
+  stagger?: Partial<Record<PoseField, [number, number]>>;
+}
+
+export type PoseField = 'x' | 'y' | 'torso' | 'bend' | 'neck' | 'head' | 'armR' | 'armL' | 'legR' | 'legL' | 'scale';
+
+/** Pose of an actor at time t (0 = start pose, 1 = end pose). */
+function poseAt(a: Actor, t: number): Pose {
+  if (!a.to) return a.from;
+  const st = a.stagger;
+  if (!st) return lerpPose(a.from, a.to, t);
+  return lerpPose(a.from, a.to, t, (field) => {
+    const w = st[field as PoseField];
+    if (!w) return t;
+    const x = Math.max(0, Math.min(1, (t - w[0]) / (w[1] - w[0])));
+    return x * x * (3 - 2 * x);
+  });
 }
 
 export interface PropCtx {
@@ -53,6 +75,11 @@ export interface Scene {
   /** Where a muscle's overlay goes, when the default position for that muscle doesn't fit this pose. */
   hl?: Record<string, HighlightSpec[]>;
   arrow?: Arrow;
+  /**
+   * Animation timing. "reps" (default): move in and out continuously.
+   * "hold": ease slowly into the stretch, hold it with a gentle breathing movement, ease out.
+   */
+  timing?: 'reps' | 'hold';
 }
 
 /** Muscle ids of the stretch shown in the scene. */
@@ -115,6 +142,17 @@ function highlightsFor(scene: Scene, muscles?: SceneMuscles): Highlight[] {
   return out;
 }
 
+/**
+ * Anatomy style (grey mannequin + the near leg drawn as bones and muscles) is
+ * used for side-view stretches whose primary target is the hamstrings.
+ * Other stretches keep the regular figure for now.
+ */
+export function usesAnatomy(scene: Scene, muscles?: SceneMuscles): boolean {
+  if (!muscles || (scene.limb ?? 'R') !== 'R') return false;
+  if ((scene.actors[mainIndex(scene)].from.view ?? 'side') !== 'side') return false;
+  return muscles.primary.some((id) => ANATOMY_TRIGGERS.has(id));
+}
+
 export function frame(scene: Scene, t: number, muscles?: SceneMuscles): Frame {
   const w = scene.w ?? DEFAULT_W;
   const h = scene.h ?? DEFAULT_H;
@@ -124,17 +162,19 @@ export function frame(scene: Scene, t: number, muscles?: SceneMuscles): Frame {
   let anchors: Record<string, Pt> = {};
   const main = mainIndex(scene);
   const hls = highlightsFor(scene, muscles);
+  const anatomy = usesAnatomy(scene, muscles);
   // Resolve actors in order so later actors can reach earlier ones' joints.
   // Actors referencing a later actor are resolved in a second pass.
   for (let pass = 0; pass < 2; pass++) {
     scene.actors.forEach((a, i) => {
-      const pose = a.to ? lerpPose(a.from, a.to, t) : a.from;
+      const pose = poseAt(a, t);
       const fr = renderActor(pose, a.role ?? 'main', {
         ground: a.ground,
         floor,
         flip: a.flip,
         muscles: i === main ? hls : undefined,
         others: joints,
+        anatomy,
       });
       joints[i] = fr.joints;
       actorSvg[i] = fr.svg;
