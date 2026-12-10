@@ -1,6 +1,7 @@
 import { lerpPose, renderActor, type Anchor, type Ground, type Highlight, type Joints, type MuscleLevel, type Pose, type Pt, type Role } from './engine';
 import { ANATOMY_TRIGGERS } from './anatomy';
 import { feetView, type FeetViewSpec } from './feetView';
+import { sideLyingView, type SideLyingSpec } from './sideLyingView';
 import { defaultHighlights, type HighlightSpec } from './muscleMap';
 
 export interface Actor {
@@ -97,6 +98,8 @@ export interface Scene {
   anatomy?: boolean;
   /** Seen from the feet end instead of from the side; `actors` is then empty. */
   feet?: FeetViewSpec;
+  /** Lying on the side, seen from in front and above; `actors` is then empty. */
+  sideLying?: SideLyingSpec;
 }
 
 /** Muscle ids of the stretch shown in the scene. */
@@ -175,8 +178,8 @@ export function frame(scene: Scene, t: number, muscles?: SceneMuscles, effort = 
   const levels: Record<string, MuscleLevel> = {};
   for (const id of muscles?.secondary ?? []) levels[id] = 'secondary';
   for (const id of muscles?.primary ?? []) levels[id] = 'primary';
-  if (scene.feet) {
-    const fr = feetView(scene.feet, t, levels);
+  if (scene.feet || scene.sideLying) {
+    const fr = scene.feet ? feetView(scene.feet, t, levels) : sideLyingView(scene.sideLying!, t, levels);
     const ctx: PropCtx = { j: [fr.joints], floor: 0, w: scene.w ?? DEFAULT_W, h: scene.h ?? DEFAULT_H, effort };
     return { svg: (scene.back ?? []).map((p) => p(ctx)).join('') + fr.svg, joints: [fr.joints], anchors: fr.anchors };
   }

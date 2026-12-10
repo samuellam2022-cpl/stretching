@@ -874,6 +874,7 @@ svg {
 .anat-far .anat-base { fill: var(--anat-base-far); }
 .anat-neutral .anat-shade { opacity: 0.45; }
 .anat-skin { fill: var(--anat-skin); }
+.anat-edge-skin { fill: var(--anat-base); }
 .anat-far .anat-skin { fill: var(--anat-skin-far); }
 .anat-belly { stroke: none; }
 .anat-edge { fill: none; stroke: var(--anat-edge); stroke-width: 0.4; stroke-linejoin: round; }
@@ -903,6 +904,7 @@ svg {
 
 .floor { fill: var(--floor); }
 .mat { fill: var(--mat); }
+.mat-solid { fill: var(--prop-accent); }
 .prop { fill: var(--prop); }
 .prop-dark { fill: var(--prop-dark); }
 .prop-accent { fill: var(--prop-accent); }
