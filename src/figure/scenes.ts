@@ -6,7 +6,9 @@
  * A stretch without an entry here simply shows no animation.
  */
 import type { IK, Pose } from './engine';
-import { ball, block, mat, pt, roller, step, stool, strap, wall, type Prop, type Scene } from './scene';
+import { ball, block, mat, pt, roller, step, stool, strap, wall, type Prop, type Scene, type Arrow } from './scene';
+import { OUTER_THIGH_SCENES, THIGH_SCENES } from './thighScenes';
+import type { Scene3 } from './figure3d';
 
 // ---------- reusable poses ----------
 
@@ -252,20 +254,6 @@ export const SCENES: Record<string, Scene> = {
       },
     ],
   },
-  'hips-partner-butterfly': {
-    actors: [
-      {
-        from: { x: 112, torso: 180, legR: [128, 30, 120], legL: [130, 32, 120], armR: { ik: 'self.ankleR', dy: -3, bend: -1 }, armL: { ik: 'self.ankleL', dy: -3, bend: -1 }, scale: { thighR: 0.8, thighL: 0.8, shinR: 0.75, shinL: 0.75 } },
-        to: { x: 112, torso: 180, legR: [104, 52, 115], legL: [106, 54, 115], armR: { ik: 'self.ankleR', dy: -3, bend: -1 }, armL: { ik: 'self.ankleL', dy: -3, bend: -1 }, scale: { thighR: 0.8, thighL: 0.8, shinR: 0.75, shinL: 0.75 } },
-      },
-      {
-        role: 'partner',
-        flip: true,
-        from: { ...KNEEL_TALL, x: 210, torso: 150, neck: 140, head: 128, armR: { ik: '0.kneeR', dx: 2, dy: -6, bend: -1, end: 80 }, armL: { ik: '0.kneeR', dx: 4, dy: -6, bend: -1, end: 80 } },
-        to: { ...KNEEL_TALL, x: 210, torso: 140, neck: 130, head: 118, armR: { ik: '0.kneeR', dx: 2, dy: -6, bend: -1, end: 80 }, armL: { ik: '0.kneeR', dx: 4, dy: -6, bend: -1, end: 80 } },
-      },
-    ],
-  },
   'hips-supported-pigeon': {
     actors: [
       {
@@ -464,7 +452,6 @@ const sofa =
     `<rect class="prop" x="${x}" y="${floor - seatH}" width="${w}" height="${seatH}" rx="5"/>`;
 
 const SIT_FLOOR_KNEES: Pose = { x: 150, torso: 190, armR: [-20, -15, -90], armL: [-22, -17, -90], legR: [128, 38, 90], legL: [130, 36, 90] };
-const TOP_LYING: Pose = { view: 'front', x: 110, torso: -90, armR: [80, 85], armL: [100, 95], legR: [90, 90], legL: [90, 90] };
 
 const ADDED: Record<string, Scene> = {
   // ===== Neck =====
@@ -787,67 +774,8 @@ const ADDED: Record<string, Scene> = {
     ],
     arrow: { joint: 'pelvis', label: { en: 'Tuck and shift hips forward', zh: '收尾龍骨，髖部向前推' }, dx: 20, dy: 6, curve: 0.2, tx: 46, ty: 8 },
   },
-  'hips-standing-cross-lean': {
-    actors: [
-      {
-        from: { ...STAND_FRONT, armR: [186, 182, 182], legR: [16, 12], legL: [-6, -4] },
-        to: { ...STAND_FRONT, x: 150, torso: 164, bend: 20, armR: [152, 140, 140], legR: [22, 18], legL: [-12, -10] },
-      },
-    ],
-    arrow: { joint: 'pelvis', label: { en: 'Push the hip out', zh: '髖部向外推' }, dx: -26, curve: 0.2, tx: -14, ty: 12 },
-  },
-  'hips-wall-tfl-lean': {
-    actors: [
-      {
-        from: { ...STAND_FRONT, x: 150, armR: IKP(98, 78, { bend: 1, end: 180 }), legR: [16, 12], legL: [-6, -4] },
-        to: { ...STAND_FRONT, x: 134, torso: 166, armR: IKP(98, 78, { bend: 1, end: 180 }), legR: [26, 22], legL: [-18, -16] },
-      },
-    ],
-    back: [wall(92)],
-    arrow: { joint: 'pelvis', label: { en: 'Hip sinks toward the wall', zh: '髖部向牆沉' }, dy: 22, curve: -0.2, ty: 12 },
-  },
-  'hips-partner-adduction': {
-    floor: false,
-    actors: [
-      {
-        ground: 112,
-        from: { ...TOP_LYING, x: 92 },
-        to: { ...TOP_LYING, x: 92, legR: [114, 114] },
-      },
-      {
-        role: 'partner',
-        ground: 112,
-        from: { view: 'front', facing: 'back', x: 296, torso: -90, armR: IKJ('0.ankleR', { dx: 6, bend: 1 }), armL: IKJ('0.ankleR', { dx: 8, dy: 3, bend: -1 }), legR: [90, 90], legL: [90, 90], scale: { thighR: 0.3, thighL: 0.3, shinR: 0.2, shinL: 0.2 } },
-      },
-    ],
-    back: [mat(16, 40, 290, 144)],
-    arrow: { joint: 'ankleR', actor: 0, label: { en: 'Leg drawn across', zh: '伸直腳拉過另一邊' }, dx: -34, curve: 0.2, tx: -4, ty: 34 },
-  },
 
   // ===== Thighs / calves =====
-  'thighs-seated-straddle': {
-    actors: [
-      {
-        from: { ...LONG_SIT, x: 118, legR: [84, 84, 174], legL: [97, 97, 187], armR: IKP(170, 193, { bend: -1, end: 90 }), armL: IKP(174, 193, { bend: -1, end: 90 }), scale: { thighR: 0.78, thighL: 0.78, shinR: 0.78, shinL: 0.78 } },
-        to: { ...LONG_SIT, x: 118, torso: 128, bend: 10, neck: 122, head: 112, legR: [84, 84, 174], legL: [97, 97, 187], armR: IKP(200, 193, { bend: -1, end: 90 }), armL: IKP(204, 193, { bend: -1, end: 90 }), scale: { thighR: 0.78, thighL: 0.78, shinR: 0.78, shinL: 0.78 } },
-      },
-    ],
-    hl: {
-      adductors: [{ part: 'thighR', side: 0.2, from: 0.08, to: 0.8 }],
-      hamstrings: [{ part: 'thighR', side: -1, from: 0.2, to: 0.95 }],
-    },
-    arrow: { joint: 'head', label: { en: 'Hinge forward from the hips', zh: '由髖部向前摺' }, dy: -16, curve: -0.25 },
-  },
-  'thighs-side-lunge': {
-    actors: [
-      {
-        ground: 'pose',
-        from: { ...STAND_FRONT, x: 160, y: 112, legR: IKP(118, 190, { bend: -1, end: 0 }), legL: IKP(202, 190, { bend: 1, end: 0 }), armR: IKJ('self.kneeL', { dx: -6, dy: -10, bend: 1 }), armL: IKJ('self.kneeL', { dx: 0, dy: -12, bend: -1 }) },
-        to: { ...STAND_FRONT, x: 184, y: 132, torso: 176, legR: IKP(118, 190, { bend: -1, end: 0 }), legL: IKP(202, 190, { bend: 1, end: 0 }), armR: IKJ('self.kneeL', { dx: -6, dy: -10, bend: 1 }), armL: IKJ('self.kneeL', { dx: 0, dy: -12, bend: -1 }) },
-      },
-    ],
-    arrow: { joint: 'pelvis', label: { en: 'Shift weight over the bent knee', zh: '重心移向屈膝嗰邊' }, dy: 30, curve: -0.2, ty: 12 },
-  },
   'thighs-kneeling-heel-sit': {
     // Sitting on the heels, knees together and down, tops of the feet flat. Hands go to the floor
     // behind and the trunk leans back in one straight line (no arch). From the side.
@@ -971,7 +899,44 @@ const HAMSTRING_REST: Record<string, Scene> = {
   },
 };
 
-Object.assign(SCENES, ADDED, HAMSTRING_REST);
+// ===== Inner thigh: 3D figure, seen from the front and a little above =====
+
+const scene3 = (scene: Scene3, h: number, arrow: Arrow, extra: Partial<Scene> = {}): Scene => ({
+  timing: 'hold',
+  anatomy: true,
+  floor: false,
+  h,
+  actors: [],
+  scene3: scene,
+  arrow,
+  ...extra,
+});
+
+const THIGH: Record<string, Scene> = {
+  'thighs-butterfly': scene3(THIGH_SCENES.butterflySolo, 216, { joint: 'head', label: { en: 'Hinge from the hips', zh: '由髖部向前摺' }, dx: 32, dy: 0, curve: -0.2, tx: 48 }, {
+    spots: { 'adductor-longus': [0.3, 0, 0], 'adductor-magnus': [0.85, 0, 0], 'adductor-brevis': [0.3, 4, 20], pectineus: [0.62, 0, 0] },
+  }),
+  'hips-partner-butterfly': scene3(THIGH_SCENES.butterflyPartner, 224, { joint: 'kneeR', label: { en: 'Knees toward the floor', zh: '膝頭向地面壓' }, dx: -8, dy: -12, curve: 0.2, tx: 4, ty: 52 }, {
+    spots: { 'adductor-longus': [0.5, 3, -18], pectineus: [0.9, -17, -10], 'adductor-brevis': [0.25, -20, 2], 'adductor-magnus': [0.55, 0, 0] },
+  }),
+  'thighs-seated-straddle': scene3(THIGH_SCENES.straddle, 206, { joint: 'head', label: { en: 'Hinge forward from the hips', zh: '由髖部向前摺' }, dx: 24, dy: -6, curve: -0.2, tx: 62 }, {
+    spots: { gracilis: [0.68, 0, 0], 'adductor-magnus': [0.5, 0, 0], 'adductor-longus': [0.5, 0, 0], hamstrings: [0.8, 0, 0] },
+  }),
+  'thighs-side-lunge': scene3(THIGH_SCENES.sideLunge, 212, { joint: 'pelvis', label: { en: 'Shift weight over the bent knee', zh: '重心移向屈膝嗰邊' }, dx: 44, dy: -74, curve: -0.2, tx: 14, ty: -12 }),
+
+  // Outer thigh. The IT band is drawn as a plain pale strip (fascia); the TFL is what lengthens.
+  'hips-standing-cross-lean': scene3(OUTER_THIGH_SCENES.crossLean, 290, { joint: 'hipL', label: { en: 'Push the hip out', zh: '髖部向外推' }, dx: 34, dy: 0, curve: 0.2, tx: 50 }, {
+    spots: { 'quadratus-lumborum': [0.5, -26, -4], 'gluteus-medius': [0.4, -28, -4], tfl: [0.4, -28, 8], 'it-band': [0.5, -24, 8] },
+  }),
+  'hips-wall-tfl-lean': scene3(OUTER_THIGH_SCENES.wallLean, 272, { joint: 'hipL', label: { en: 'Hip sinks toward the wall', zh: '髖部向牆沉' }, dx: 24, dy: 0, curve: 0.2, tx: 62, ty: 22 }, {
+    spots: { 'gluteus-medius': [0.2, -26, -10], 'gluteus-minimus': [0.6, -30, 2], tfl: [0.6, -26, 14], 'it-band': [0.5, -24, 10] },
+  }),
+  'hips-partner-adduction': scene3(OUTER_THIGH_SCENES.partnerAcross, 254, { joint: 'ankleR', label: { en: 'Leg drawn across', zh: '伸直腳拉過另一邊' }, dx: 22, dy: 8, curve: 0.2, tx: -30, ty: 42 }, {
+    spots: { tfl: [0.5, 8, -24], 'it-band': [0.6, 4, 22], 'gluteus-medius': [0.4, -4, 24] },
+  }),
+};
+
+Object.assign(SCENES, ADDED, HAMSTRING_REST, THIGH);
 
 // ---------- cues and overlay tweaks for the original stretches ----------
 
@@ -1001,7 +966,6 @@ const TWEAKS: Record<string, Partial<Scene> & { facing?: 'back' }> = {
   'lower-back-ball-drape': { arrow: { joint: 'head', label: { en: 'Drape over the ball', zh: '伏喺球上放鬆' }, dx: 14, dy: -10, curve: -0.3 } },
   'hips-figure-four': { arrow: { joint: 'kneeL', label: { en: 'Draw the thigh in', zh: '大腿拉向自己' }, dx: 14, dy: -12, curve: 0.3, tx: 20 } },
   'hips-kneeling-hip-flexor': { arrow: { joint: 'pelvis', label: { en: 'Hips forward', zh: '髖部向前推' }, dx: -34, dy: -4, curve: -0.3, tx: -16, ty: -6 } },
-  'hips-partner-butterfly': { arrow: { joint: 'kneeR', label: { en: 'Knees toward the floor', zh: '膝頭向地面壓' }, dx: -6, dy: -18, curve: 0.3, tx: -30 } },
   'hips-supported-pigeon': {
     hl: { iliopsoas: [{ part: 'thighL', side: 1, from: 0, to: 0.35 }] },
     arrow: { joint: 'head', label: { en: 'Fold forward', zh: '上身向前俯' }, dy: -16, curve: -0.3 },

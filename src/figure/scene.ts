@@ -1,5 +1,6 @@
 import { lerpPose, renderActor, type Anchor, type Ground, type Highlight, type Joints, type MuscleLevel, type Pose, type Pt, type Role } from './engine';
 import { ANATOMY_TRIGGERS } from './anatomy';
+import { renderScene3, type Scene3 } from './figure3d';
 import { feetView, type FeetViewSpec } from './feetView';
 import { sideLyingView, type SideLyingSpec } from './sideLyingView';
 import { defaultHighlights, type HighlightSpec } from './muscleMap';
@@ -100,6 +101,8 @@ export interface Scene {
   feet?: FeetViewSpec;
   /** Lying on the side, seen from in front and above; `actors` is then empty. */
   sideLying?: SideLyingSpec;
+  /** Drawn with the 3D figure, from any direction; `actors` is then empty. */
+  scene3?: Scene3;
 }
 
 /** Muscle ids of the stretch shown in the scene. */
@@ -178,6 +181,10 @@ export function frame(scene: Scene, t: number, muscles?: SceneMuscles, effort = 
   const levels: Record<string, MuscleLevel> = {};
   for (const id of muscles?.secondary ?? []) levels[id] = 'secondary';
   for (const id of muscles?.primary ?? []) levels[id] = 'primary';
+  if (scene.scene3) {
+    const fr = renderScene3(scene.scene3, t, levels);
+    return { svg: fr.svg, joints: fr.joints, anchors: fr.anchors };
+  }
   if (scene.feet || scene.sideLying) {
     const fr = scene.feet ? feetView(scene.feet, t, levels) : sideLyingView(scene.sideLying!, t, levels);
     const ctx: PropCtx = { j: [fr.joints], floor: 0, w: scene.w ?? DEFAULT_W, h: scene.h ?? DEFAULT_H, effort };

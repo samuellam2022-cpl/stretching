@@ -114,7 +114,8 @@ function demoFor(s: Stretch): Demo | null {
     scene,
     muscles: { primary: s.primary, secondary: s.secondary },
     labels: [
-      ...s.primary.map((id) => label(id, 'primary')),
+      // The IT band is fascia, not muscle, so it doesn't get the red "Primary" badge (display only).
+      ...s.primary.map((id) => label(id, id === 'it-band' ? 'fascia' : 'primary')),
       ...s.secondary.map((id) => label(id, 'secondary')),
     ].filter((l): l is DemoLabel => !!l),
     arrowText: scene.arrow ? loc(scene.arrow.label) : '',
