@@ -935,6 +935,7 @@ svg {
 }
 .demo-label-primary .demo-label-box { stroke: var(--mus-primary); }
 .demo-label-secondary .demo-label-box { stroke: var(--mus-secondary); }
+.demo-label-fascia .demo-label-box { stroke: var(--muted); }
 .demo-label-title {
   fill: var(--label-text);
   font-size: 9.5px;
@@ -946,11 +947,13 @@ svg {
 }
 .demo-label-primary .demo-label-pill { fill: var(--mus-primary); }
 .demo-label-secondary .demo-label-pill { fill: var(--mus-secondary); }
+.demo-label-fascia .demo-label-pill { fill: var(--anat-tendon); stroke: var(--muted); stroke-width: 0.6; }
 .demo-label-level {
   fill: #fff;
   font-size: 6.5px;
   font-weight: 700;
 }
+.demo-label-fascia .demo-label-level { fill: #17201c; }
 .demo-leader {
   fill: none;
   stroke-width: 1.1;
@@ -965,6 +968,7 @@ svg {
 .demo-num text { fill: #17201c; font-size: 8px; font-weight: 800; }
 .demo-num-primary circle { stroke: var(--mus-primary); }
 .demo-num-secondary circle { stroke: var(--mus-secondary); }
+.demo-num-fascia circle { stroke: var(--muted); }
 
 .demo-tick path { fill: none; stroke: var(--text); stroke-width: 1; }
 .demo-tick circle { fill: var(--text); stroke: var(--demo-bg); stroke-width: 0.5; }

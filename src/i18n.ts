@@ -111,6 +111,7 @@ const STRINGS = {
   demoReduced: { en: 'Reduce Motion is on, so the final position is shown.', zh: '已開啟「減少動態效果」，顯示最終姿勢。' },
   primary: { en: 'Primary', zh: '主要' },
   secondary: { en: 'Secondary', zh: '次要' },
+  fascia: { en: 'Fascia', zh: '筋膜' },
   primaryMuscles: { en: 'Primary muscles', zh: '主要肌肉' },
   secondaryMuscles: { en: 'Secondary muscles', zh: '次要肌肉' },
   muscleTagHint: { en: 'Tap a muscle to see all its stretches.', zh: '撳肌肉標籤可以睇晒嗰條肌肉嘅動作。' },

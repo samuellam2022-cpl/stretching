@@ -914,7 +914,7 @@ const scene3 = (scene: Scene3, h: number, arrow: Arrow, extra: Partial<Scene> = 
 
 const THIGH: Record<string, Scene> = {
   'thighs-butterfly': scene3(THIGH_SCENES.butterflySolo, 216, { joint: 'head', label: { en: 'Hinge from the hips', zh: '由髖部向前摺' }, dx: 32, dy: 0, curve: -0.2, tx: 48 }, {
-    spots: { 'adductor-longus': [0.3, 0, 0], 'adductor-magnus': [0.85, 0, 0], 'adductor-brevis': [0.3, 4, 20], pectineus: [0.45, -6, -24] },
+    spots: { 'adductor-longus': [0.3, 0, 0], 'adductor-magnus': [0.85, 0, 0], 'adductor-brevis': [0.3, 4, 20], pectineus: [0.62, 0, 0] },
   }),
   'hips-partner-butterfly': scene3(THIGH_SCENES.butterflyPartner, 224, { joint: 'kneeR', label: { en: 'Knees toward the floor', zh: '膝頭向地面壓' }, dx: -8, dy: -12, curve: 0.2, tx: 4, ty: 52 }, {
     spots: { 'adductor-longus': [0.5, 3, -18], pectineus: [0.9, -17, -10], 'adductor-brevis': [0.25, -20, 2], 'adductor-magnus': [0.55, 0, 0] },

@@ -75,7 +75,7 @@ export function pnfAt(ms: number): Moment {
 export interface DemoLabel {
   /** Muscle id. */
   id: string;
-  level: 'primary' | 'secondary';
+  level: 'primary' | 'secondary' | 'fascia';
   /** Name in the current language, and in the other language. */
   title: string;
   sub: string;
