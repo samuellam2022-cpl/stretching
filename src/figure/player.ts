@@ -92,6 +92,8 @@ export interface Demo {
   arrowText: string;
   /** Captions of scene.phases, in the current language. */
   phaseText?: string[];
+  /** Names of the equipment, in the order of scene.gear (zh and en together). */
+  gearText?: string[];
   /** Accessible description. */
   aria: string;
 }
@@ -247,6 +249,17 @@ function boxSvg(b: Box): string {
   );
 }
 
+/** Small name tags on the equipment in the picture. */
+const gearSvg = (demo: Demo): string =>
+  (demo.scene.gear ?? [])
+    .map(([x, y], i) => {
+      const text = demo.gearText?.[i];
+      if (!text) return '';
+      const w = textW(text, 7) + 10;
+      return `<g class="demo-gear"><rect x="${r1(x - w / 2)}" y="${r1(y - 6)}" width="${r1(w)}" height="12" rx="3"/><text x="${r1(x)}" y="${r1(y + 2.5)}" text-anchor="middle">${esc(text)}</text></g>`;
+    })
+    .join('');
+
 const leaders = (boxes: Box[], anchors: Record<string, Pt>): string =>
   boxes
     .map((b) => {
@@ -284,7 +297,7 @@ function prepare(demo: Demo): Prepared {
   return {
     open: `<svg class="demo-svg" viewBox="0 ${vb.y - band} ${w} ${vb.h + band}" role="img" aria-label="${esc(demo.aria)}">`,
     pointers: (anchors) => (numbered ? markers(demo, boxes, anchors, spots) : leaders(boxes, anchors)),
-    staticSvg: arrowSvg(demo.scene, esc(demo.arrowText)) + boxes.map(boxSvg).join(''),
+    staticSvg: gearSvg(demo) + arrowSvg(demo.scene, esc(demo.arrowText)) + boxes.map(boxSvg).join(''),
     top: vb.y,
   };
 }

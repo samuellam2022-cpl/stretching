@@ -40,6 +40,12 @@ export interface Muscle {
   location?: Localized;
 }
 
+/** Something needed for a stretch, e.g. a strap. */
+export interface Equipment extends Localized {
+  /** What can be used instead, e.g. a towel. */
+  substitute?: Localized;
+}
+
 export interface Stretch {
   /** Unique, URL-safe id, e.g. "neck-side-bend". Favourites are stored by this id. */
   id: string;
@@ -57,8 +63,8 @@ export interface Stretch {
   /** Muscle ids or muscle-group ids. A group id stands for every muscle in that group. */
   primary: string[];
   secondary: string[];
-  /** Items needed (only for mode "equipment"). */
-  equipment?: Localized[];
+  /** Items needed: always for mode "equipment", and for solo stretches done against a wall. */
+  equipment?: Equipment[];
   steps: Localized[];
   /** Where you should feel the stretch. */
   feel: Localized;

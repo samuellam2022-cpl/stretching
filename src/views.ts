@@ -386,9 +386,9 @@ export function stretchView(id: string): View | null {
   const hold = s.holdSeconds;
   const sets = s.sets;
   const equipment = s.equipment?.length
-    ? `<section class="section"><h2>${t('youNeed')}</h2><ul class="equipment">${s.equipment
-        .map((e) => `<li>${esc(loc(e))}</li>`)
-        .join('')}</ul></section>`
+    ? `<div class="fact-equipment"><dt>${t('equipmentLabel')}</dt>${s.equipment
+        .map((e) => `<dd>${esc(loc(e))}${e.substitute ? `<span class="substitute">${t('substitute', { x: esc(loc(e.substitute)) })}</span>` : ''}</dd>`)
+        .join('')}</div>`
     : '';
 
   // Muscle tags link to that muscle's stretch list (or the group's, when the stretch names a whole group).
@@ -424,6 +424,7 @@ export function stretchView(id: string): View | null {
         <div><dt>${t('holdTime')}</dt><dd>${t('holdSeconds', { s: hold })}</dd></div>
         <div><dt>${t('setsLabel')}</dt><dd>${sets}</dd></div>
         <div><dt>${t('perSideLabel')}</dt><dd>${t(s.perSide ? 'perSideYes' : 'perSideNo')}</dd></div>
+        ${equipment}
       </dl>`;
 
   const feel = s.feel ? `<section class="section"><h2>${t('feel')}</h2><p class="section-text">${esc(loc(s.feel))}</p></section>` : '';
@@ -477,7 +478,6 @@ export function stretchView(id: string): View | null {
         <ol class="seg-chips" aria-label="${t('segments')}">${segChips}</ol>
       </section>
 
-      ${equipment}
       <section class="section">
         <h2>${t('steps')}</h2>
         <ol class="steps">${s.steps.map((st) => `<li>${esc(loc(st))}</li>`).join('')}</ol>

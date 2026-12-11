@@ -138,6 +138,9 @@
       "sets": 2,
       "primary": ["pec-sternocostal", "deltoid-anterior"],
       "secondary": ["biceps-brachii"],
+      "equipment": [
+        { "en": "Wall", "zh": "牆" }
+      ],
       "steps": [
         { "en": "Stand side-on to a wall and place your right palm on it at shoulder height, arm straight behind you.", "zh": "側身企喺牆邊，右手掌喺膊頭高度按住牆，手臂伸直喺身後。" },
         { "en": "Slowly turn your feet and body away from the wall until you feel a stretch across the chest and front of the shoulder.", "zh": "慢慢將腳同身體轉離牆，直到胸口同膊頭前面有拉緊感。" },
@@ -202,7 +205,7 @@
       "primary": ["triceps-brachii", "infraspinatus"],
       "secondary": ["teres-minor", "latissimus-dorsi"],
       "equipment": [
-        { "en": "Towel or strap", "zh": "毛巾或伸展帶" }
+        { "en": "Towel", "zh": "毛巾", "substitute": { "en": "strap", "zh": "伸展帶" } }
       ],
       "steps": [
         { "en": "Hold one end of a towel in your right hand and lift it overhead, letting the towel hang down your back.", "zh": "右手揸住毛巾一頭，舉過頭，等毛巾垂落背後。" },
@@ -587,7 +590,7 @@
       "primary": ["piriformis", "gluteus-maximus"],
       "secondary": ["deep-external-rotators", "hip-flexors"],
       "equipment": [
-        { "en": "Yoga block or firm cushion", "zh": "瑜伽磚或硬身咕臣" }
+        { "en": "Yoga block", "zh": "瑜伽磚", "substitute": { "en": "firm cushion", "zh": "硬身咕臣" } }
       ],
       "steps": [
         { "en": "From hands and knees, bring your right knee forward behind your right wrist, with the shin angled across your body.", "zh": "由四點跪姿開始，將右膝向前帶到右手腕後面，小腿斜放喺身前。" },
@@ -716,7 +719,7 @@
       "primary": ["quadriceps"],
       "secondary": ["hip-flexors"],
       "equipment": [
-        { "en": "Strap, belt or towel", "zh": "伸展帶、皮帶或毛巾" }
+        { "en": "Strap", "zh": "伸展帶", "substitute": { "en": "towel or belt", "zh": "毛巾或皮帶" } }
       ],
       "steps": [
         { "en": "Lie face-down and loop a strap around your right ankle.", "zh": "俯臥，將伸展帶套住右腳眼。" },
@@ -844,7 +847,7 @@
       "primary": ["hamstrings"],
       "secondary": ["gastrocnemius"],
       "equipment": [
-        { "en": "Strap, belt or towel", "zh": "伸展帶、皮帶或毛巾" }
+        { "en": "Strap", "zh": "伸展帶", "substitute": { "en": "towel or belt", "zh": "毛巾或皮帶" } }
       ],
       "steps": [
         { "en": "Lie on your back with a strap looped around the ball of your right foot.", "zh": "仰臥，將伸展帶套住右腳前掌。" },
@@ -877,6 +880,9 @@
       "sets": 2,
       "primary": ["gastrocnemius"],
       "secondary": ["soleus"],
+      "equipment": [
+        { "en": "Wall", "zh": "牆" }
+      ],
       "steps": [
         { "en": "Stand facing a wall with your hands on it at shoulder height.", "zh": "面向牆企，雙手喺膊頭高度按住牆。" },
         { "en": "Step your right foot back, keeping the leg straight and the heel down.", "zh": "右腳向後踏，腳伸直、腳跟貼地。" },
@@ -908,6 +914,9 @@
       "sets": 2,
       "primary": ["soleus"],
       "secondary": ["tibialis-posterior"],
+      "equipment": [
+        { "en": "Wall", "zh": "牆" }
+      ],
       "steps": [
         { "en": "Stand facing a wall with your hands on it.", "zh": "面向牆企，雙手按住牆。" },
         { "en": "Step your right foot back a short distance.", "zh": "右腳向後踏一小步。" },
@@ -971,7 +980,8 @@
       "primary": ["gastrocnemius", "soleus"],
       "secondary": [],
       "equipment": [
-        { "en": "Step or stair", "zh": "樓梯級" }
+        { "en": "Step", "zh": "樓梯級" },
+        { "en": "Wall or railing", "zh": "牆或扶手" }
       ],
       "steps": [
         { "en": "Stand on the edge of a step with the balls of your feet on it and your heels hanging off.", "zh": "企喺樓梯級邊，前腳掌踩住梯級，腳跟懸空。" },
@@ -1006,7 +1016,7 @@
       "primary": ["upper-trapezius"],
       "secondary": ["scalenes", "levator-scapulae"],
       "equipment": [
-        { "en": "Sturdy chair", "zh": "穩陣嘅櫈" }
+        { "en": "Chair", "zh": "櫈" }
       ],
       "steps": [
         { "en": "Sit tall on a chair and hold the edge of the seat with your left hand.", "zh": "喺櫈上坐直，左手揸住櫈邊。" },
@@ -1102,7 +1112,7 @@
       "primary": ["levator-scapulae"],
       "secondary": ["upper-trapezius", "splenius"],
       "equipment": [
-        { "en": "Sturdy chair", "zh": "穩陣嘅櫈" }
+        { "en": "Chair", "zh": "櫈" }
       ],
       "steps": [
         { "en": "Sit tall and hold the back edge of the seat with your left hand.", "zh": "坐直，左手揸住櫈嘅後邊。" },
@@ -1260,7 +1270,7 @@
       "primary": ["subscapularis"],
       "secondary": ["pec-sternocostal"],
       "equipment": [
-        { "en": "Doorframe", "zh": "門框" }
+        { "en": "Doorway", "zh": "門框" }
       ],
       "steps": [
         { "en": "Stand in a doorway. Raise your right arm so the elbow is at shoulder height and bent 90°.", "zh": "企喺門口，右手抬到手踭同膊頭一樣高，屈 90°。" },
@@ -1293,6 +1303,9 @@
       "sets": 2,
       "primary": ["biceps-brachii"],
       "secondary": ["deltoid-anterior", "pectoralis-major"],
+      "equipment": [
+        { "en": "Wall", "zh": "牆" }
+      ],
       "steps": [
         { "en": "Stand side-on to a wall. Place your right palm on it behind you, just below shoulder height, thumb pointing down.", "zh": "側身企喺牆邊，右手掌喺身後、膊頭以下少少按住牆，拇指向下。" },
         { "en": "Keep the arm straight.", "zh": "手臂保持伸直。" },
@@ -1510,6 +1523,9 @@
       "sets": 2,
       "primary": ["forearm-flexors"],
       "secondary": [],
+      "equipment": [
+        { "en": "Wall", "zh": "牆" }
+      ],
       "steps": [
         { "en": "Stand facing a wall at arm's length.", "zh": "面向牆企，相距一隻手臂。" },
         { "en": "Place your right palm flat on the wall at waist height, fingers pointing down.", "zh": "右手掌喺腰嘅高度貼住牆，手指向下。" },
@@ -1824,7 +1840,7 @@
       "primary": ["piriformis"],
       "secondary": ["deep-external-rotators", "gluteus-maximus"],
       "equipment": [
-        { "en": "Sturdy chair", "zh": "穩陣嘅櫈" }
+        { "en": "Chair", "zh": "櫈" }
       ],
       "steps": [
         { "en": "Sit tall near the front of a chair with both feet flat.", "zh": "坐喺櫈嘅前半部，坐直，雙腳踩實。" },
@@ -1858,8 +1874,8 @@
       "primary": ["rectus-femoris", "hip-flexors"],
       "secondary": ["quadriceps"],
       "equipment": [
-        { "en": "Sofa or bench", "zh": "梳化或長櫈" },
-        { "en": "Cushion for the knee", "zh": "墊膝頭嘅咕臣" }
+        { "en": "Wall or bench", "zh": "牆或長櫈" },
+        { "en": "Knee pad", "zh": "膝墊", "substitute": { "en": "cushion or folded towel", "zh": "咕臣或摺埋嘅毛巾" } }
       ],
       "steps": [
         { "en": "Kneel in front of a sofa with a cushion under your right knee.", "zh": "跪喺梳化前面，右膝下面墊個咕臣。" },
@@ -1954,6 +1970,9 @@
       "sets": 2,
       "primary": ["tfl", "it-band"],
       "secondary": ["gluteus-medius", "gluteus-minimus"],
+      "equipment": [
+        { "en": "Wall", "zh": "牆" }
+      ],
       "steps": [
         { "en": "Stand side-on to a wall, about an arm's length away, right side nearest the wall.", "zh": "側身企喺牆邊，相距一隻手臂，右邊向住牆。" },
         { "en": "Rest your right forearm on the wall and cross your right leg behind the left.", "zh": "右前臂挨住牆，右腳交叉放喺左腳後面。" },
@@ -2268,7 +2287,7 @@
       "primary": ["latissimus-dorsi", "teres-major"],
       "secondary": ["triceps-brachii"],
       "equipment": [
-        { "en": "Bench or sturdy chair", "zh": "長櫈或穩陣嘅櫈" }
+        { "en": "Bench", "zh": "長櫈", "substitute": { "en": "chair", "zh": "櫈" } }
       ],
       "steps": [
         { "en": "Kneel facing a bench, about an arm's length away.", "zh": "面向長櫈跪低，相距大約一隻手臂。" },
@@ -2301,6 +2320,9 @@
       "sets": 2,
       "primary": ["latissimus-dorsi", "teres-major"],
       "secondary": ["pec-sternocostal"],
+      "equipment": [
+        { "en": "Wall", "zh": "牆" }
+      ],
       "steps": [
         { "en": "Stand facing a wall and place both hands on it at about hip height.", "zh": "面向牆企，雙手喺大約髖部高度按住牆。" },
         { "en": "Walk your feet back until your arms are straight and your body forms a right angle.", "zh": "雙腳向後行，直到手臂伸直、身體成直角。" },
@@ -2333,7 +2355,7 @@
       "primary": ["pec-clavicular"],
       "secondary": ["deltoid-anterior"],
       "equipment": [
-        { "en": "Doorframe", "zh": "門框" }
+        { "en": "Doorway", "zh": "門框" }
       ],
       "steps": [
         { "en": "Stand in a doorway. Place your right palm on the frame at about waist height, arm nearly straight.", "zh": "企喺門口，右手掌喺大約腰嘅高度按住門框，手臂差唔多伸直。" },
@@ -2367,7 +2389,7 @@
       "primary": ["pec-sternocostal", "pectoralis-minor"],
       "secondary": ["deltoid-anterior"],
       "equipment": [
-        { "en": "Doorframe", "zh": "門框" }
+        { "en": "Doorway", "zh": "門框" }
       ],
       "steps": [
         { "en": "Stand in a doorway. Place your right forearm on the frame with the elbow a little above shoulder height.", "zh": "企喺門口，右前臂貼住門框，手踭高過膊頭少少。" },
@@ -2556,7 +2578,7 @@
       "primary": ["biceps-femoris"],
       "secondary": ["gluteus-maximus", "it-band"],
       "equipment": [
-        { "en": "Strap, belt or towel", "zh": "伸展帶、皮帶或毛巾" }
+        { "en": "Strap", "zh": "伸展帶", "substitute": { "en": "towel or belt", "zh": "毛巾或皮帶" } }
       ],
       "steps": [
         { "en": "Lie on your back with a strap around the ball of your right foot.", "zh": "仰臥，將伸展帶套住右腳前掌。" },
@@ -2590,7 +2612,7 @@
       "primary": ["semitendinosus", "semimembranosus"],
       "secondary": ["gracilis", "adductor-magnus"],
       "equipment": [
-        { "en": "Strap, belt or towel", "zh": "伸展帶、皮帶或毛巾" }
+        { "en": "Strap", "zh": "伸展帶", "substitute": { "en": "towel or belt", "zh": "毛巾或皮帶" } }
       ],
       "steps": [
         { "en": "Lie on your back with a strap around the ball of your right foot.", "zh": "仰臥，將伸展帶套住右腳前掌。" },
@@ -2779,7 +2801,7 @@
       "primary": ["hip-flexors"],
       "secondary": ["rectus-femoris"],
       "equipment": [
-        { "en": "Bed or sturdy bench", "zh": "床或穩陣嘅長櫈" }
+        { "en": "Bench", "zh": "長櫈", "substitute": { "en": "bed", "zh": "床" } }
       ],
       "steps": [
         { "en": "Sit at the very edge of a bed, then lie back while hugging both knees to your chest.", "zh": "坐喺床嘅最邊，抱住兩邊膝頭瞓低。" },
@@ -2906,7 +2928,7 @@
       "primary": ["gastrocnemius"],
       "secondary": ["soleus"],
       "equipment": [
-        { "en": "Strap, belt or towel", "zh": "伸展帶、皮帶或毛巾" }
+        { "en": "Strap", "zh": "伸展帶", "substitute": { "en": "towel or belt", "zh": "毛巾或皮帶" } }
       ],
       "steps": [
         { "en": "Sit with your right leg straight and a strap around the ball of the foot.", "zh": "坐低，右腳伸直，伸展帶套住前腳掌。" },

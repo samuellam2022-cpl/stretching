@@ -95,6 +95,8 @@ export interface Scene {
    * (0–1), shift x, shift y]. A shifted number gets a short tick to its muscle.
    */
   spots?: Record<string, [number, number, number]>;
+  /** Where the name of each item in the stretch's `equipment` list is written in the picture: its centre, in list order. */
+  gear?: [number, number][];
   /** Use the anatomy style whichever muscles are tagged (default: decided by usesAnatomy). */
   anatomy?: boolean;
   /** Seen from the feet end instead of from the side; `actors` is then empty. */

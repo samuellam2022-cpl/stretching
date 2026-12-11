@@ -29,6 +29,7 @@ stretches.forEach((s, i) => {
     muscles: { primary: s.primary, secondary: s.secondary },
     labels: [...s.primary.map((id) => label(id, 'primary')), ...s.secondary.map((id) => label(id, 'secondary'))],
     arrowText: scene.arrow ? (en ? scene.arrow.label.en : scene.arrow.label.zh) : '',
+    gearText: s.equipment?.map((e) => `${e.en} / ${e.zh}`),
     aria: s.name.en,
   };
   if (params.has('live')) {
