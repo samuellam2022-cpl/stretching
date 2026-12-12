@@ -2790,7 +2790,7 @@
     },
     {
       "id": "hips-thomas-stretch",
-      "name": { "en": "Edge-of-bed hip flexor stretch", "zh": "床邊髖屈肌伸展" },
+      "name": { "en": "Bench hip flexor stretch", "zh": "長櫈髖屈肌伸展" },
       "summary": { "en": "Lie back at the end of a bench (or the edge of a bed), hug one knee and let the other leg hang.", "zh": "喺長櫈尾（或者床邊）瞓低，抱住一邊膝頭，另一隻腳垂落去。" },
       "technique": "static",
       "mode": "equipment",
