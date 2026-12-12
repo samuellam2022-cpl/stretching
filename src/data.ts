@@ -65,6 +65,8 @@ function validate(list: Stretch[]): Stretch[] {
     if (!allLocalized(s.mistakes ?? [])) problems.push('mistakes must be a list of { "en", "zh" }');
     if (!allLocalized(s.safety ?? [])) problems.push('safety must be a list of { "en", "zh" }');
     if (s.equipment && !allLocalized(s.equipment)) problems.push('equipment must be a list of { "en", "zh" }');
+    if (s.equipment?.some((e) => e.substitute && !isLocalized(e.substitute))) problems.push('equipment substitute needs { "en", "zh" }');
+    if (s.mode === 'equipment' && !s.equipment?.length) problems.push('mode "equipment" needs an equipment list');
     if (s.feel && !isLocalized(s.feel)) problems.push('feel needs { "en", "zh" }');
     if (s.easier && !isLocalized(s.easier)) problems.push('easier needs { "en", "zh" }');
     if (s.harder && !isLocalized(s.harder)) problems.push('harder needs { "en", "zh" }');

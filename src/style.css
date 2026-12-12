@@ -749,6 +749,10 @@ svg {
   --prop-dark: #a9b5b0;
   --prop-accent: #8fc9b0;
   --strap: #b5651d;
+  /* Strap webbing: dark brown, so it isn't mistaken for an orange muscle. */
+  --strap-web: #6f5440;
+  --strap-edge: #453325;
+  --strap-weave: #a58a73;
   --floor: #e2e8e5;
   --mat: #e6efea;
   --demo-bg: #fbfcfc;
@@ -797,6 +801,9 @@ svg {
     --prop-dark: #2a3531;
     --prop-accent: #2f6b54;
     --strap: #e0a25a;
+    --strap-web: #8f7660;
+    --strap-edge: #d8c8b8;
+    --strap-weave: #c4ad98;
     --floor: #26302c;
     --mat: #1f2a26;
     --demo-bg: #141b18;
@@ -926,6 +933,12 @@ svg {
   stroke-linejoin: round;
 }
 .strap { stroke-width: 2.6; }
+.strap-edge,
+.strap-web,
+.strap-weave { fill: none; stroke-linejoin: round; }
+.strap-edge { stroke: var(--strap-edge); }
+.strap-web { stroke: var(--strap-web); }
+.strap-weave { stroke: var(--strap-weave); stroke-width: 0.8; stroke-dasharray: 2 1.4; }
 .towel { stroke-width: 5; }
 
 /* Label boxes with leader lines */
@@ -972,6 +985,10 @@ svg {
 
 .demo-tick path { fill: none; stroke: var(--text); stroke-width: 1; }
 .demo-tick circle { fill: var(--text); stroke: var(--demo-bg); stroke-width: 0.5; }
+
+/* Name tag on a piece of equipment */
+.demo-gear rect { fill: var(--label-bg); stroke: var(--strap-web); stroke-width: 0.9; }
+.demo-gear text { fill: var(--label-text); font-size: 7px; font-weight: 700; }
 
 /* Movement arrow */
 .demo-arrow {
@@ -1413,6 +1430,16 @@ svg {
 .facts dd {
   margin: 2px 0 0;
   font-weight: 600;
+}
+
+/* Equipment: the full width below the four small cards. */
+.facts > .fact-equipment { grid-column: 1 / -1; }
+
+.substitute {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
 }
 
 /* Reserves a 4:3 area whether or not the stretch has an image yet. */

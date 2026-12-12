@@ -9,6 +9,11 @@ import type { IK, Pose } from './engine';
 import { ball, block, mat, pt, roller, step, stool, strap, wall, type Prop, type Scene, type Arrow } from './scene';
 import { OUTER_THIGH_SCENES, THIGH_SCENES } from './thighScenes';
 import type { Scene3 } from './figure3d';
+import { strapFar, strapNear } from './strap';
+
+/** Strap round the ball of the right foot / round the right ankle. */
+const FOOT_LOOP = { from: '0.heelR', to: '0.toeR', at: 0.72, half: 3.6 };
+const ANKLE_LOOP = { from: '0.kneeR', to: '0.ankleR', at: 0.92, half: 4.4 };
 
 // ---------- reusable poses ----------
 
@@ -321,7 +326,9 @@ export const SCENES: Record<string, Scene> = {
         to: { ...PRONE, x: 150, neck: 91, head: 89, legR: [-90, -230, -185], legL: [-91, -91, -75], armR: { ik: 'self.shoulderR', dx: 12, dy: -8, bend: -1, end: -110 }, armL: { ik: 'self.shoulderR', dx: 16, dy: -7, bend: -1, end: -110 } },
       },
     ],
-    front: [strap(['0.handR', ['0.ankleR', 0, -2]])],
+    back: [strapFar(ANKLE_LOOP)],
+    front: [strapNear(ANKLE_LOOP)],
+    gear: [[190, 143]],
   },
 
   // ===== Back of thigh =====
@@ -383,7 +390,9 @@ export const SCENES: Record<string, Scene> = {
         to: { ...SUPINE, x: 160, depth: 4, legR: [175, 175, 262], armR: { ik: 'self.waist', dx: 4, dy: -24, bend: -1, end: 165 }, armL: { ik: 'self.waist', dx: 2, dy: -25, bend: -1, end: 165 } },
       },
     ],
-    front: [strap(['0.handR', ['0.toeR', 0, -2]])],
+    back: [strapFar(FOOT_LOOP)],
+    front: [strapNear(FOOT_LOOP)],
+    gear: [[108, 138]],
   },
 
   // ===== Calves =====
@@ -443,13 +452,6 @@ const post =
   (x: number, w = 8): Prop =>
   ({ floor }) =>
     `<rect class="prop" x="${x}" y="0" width="${w}" height="${floor}"/>`;
-
-/** A sofa or bench seen from the side: seat block with a back. */
-const sofa =
-  (x: number, w: number, seatH: number): Prop =>
-  ({ floor }) =>
-    `<rect class="prop-dark" x="${x}" y="${floor - seatH - 34}" width="14" height="${seatH + 34}" rx="4"/>` +
-    `<rect class="prop" x="${x}" y="${floor - seatH}" width="${w}" height="${seatH}" rx="5"/>`;
 
 const SIT_FLOOR_KNEES: Pose = { x: 150, torso: 190, armR: [-20, -15, -90], armL: [-22, -17, -90], legR: [128, 38, 90], legL: [130, 36, 90] };
 
@@ -751,7 +753,7 @@ const ADDED: Record<string, Scene> = {
 
   // ===== Hips =====
   'hips-couch-stretch': {
-    // Back (right) knee on a cushion with the shin up against the sofa; front knee over its ankle.
+    // Back (right) knee on a pad with the shin up against a wall; front knee over its ankle.
     // The chest lifts upright over a tucked pelvis, so the back doesn't arch. From the side.
     timing: 'hold',
     anatomy: true,
@@ -762,7 +764,9 @@ const ADDED: Record<string, Scene> = {
         to: { x: 150, y: 146, torso: 178, neck: 179, head: 180, legR: [-16, 180, 196], legL: [83, -2, 90], armR: IKJ('self.aboveKneeL', { dx: -6, dy: -3 }), armL: IKJ('self.aboveKneeL', { dx: -2, dy: -2 }) },
       },
     ],
-    back: [sofa(74, 57, 52), block(122, 30, 4)],
+    h: 218,
+    back: [block(117, 14, 124, 'prop'), block(131, 30, 4)],
+    gear: [[60, 120], [146, 209]],
     arrow: { joint: 'head', label: { en: 'Lift the chest upright', zh: '慢慢挺直上身' }, dx: 22, dy: -4, curve: -0.3, tx: 66, ty: -4 },
   },
   'hips-standing-lunge': {
@@ -864,6 +868,7 @@ const HAMSTRING_REST: Record<string, Scene> = {
     floor: false,
     h: 262,
     actors: [],
+    gear: [[236, 92]],
     feet: { tilt: 14, turn: 12, yaw: 20, hand: 'L', x: 152, y: 192 },
     back: [FEET_MAT],
     arrow: { joint: 'toeR', label: { en: 'Draw the leg slightly across', zh: '將腳拉過中線少少' }, dy: -12, curve: -0.2, tx: 52, ty: -2 },
@@ -876,6 +881,7 @@ const HAMSTRING_REST: Record<string, Scene> = {
     floor: false,
     h: 262,
     actors: [],
+    gear: [[46, 100]],
     feet: { tilt: -35, turn: -8, yaw: -17, hand: 'R', x: 182, y: 192 },
     // Four slim muscles side by side: numbers beside the thigh, each with a short tick to its muscle.
     spots: { semitendinosus: [0.5, -16, 4], semimembranosus: [0.8, -16, -6], gracilis: [0.7, 16, -8], 'adductor-magnus': [0.3, 17, 4] },
@@ -929,6 +935,7 @@ const THIGH: Record<string, Scene> = {
     spots: { 'quadratus-lumborum': [0.5, -26, -4], 'gluteus-medius': [0.4, -28, -4], tfl: [0.4, -28, 8], 'it-band': [0.5, -24, 8] },
   }),
   'hips-wall-tfl-lean': scene3(OUTER_THIGH_SCENES.wallLean, 272, { joint: 'hipL', label: { en: 'Hip sinks toward the wall', zh: '髖部向牆沉' }, dx: 24, dy: 0, curve: 0.2, tx: 62, ty: 22 }, {
+    gear: [[62, 100]],
     spots: { 'gluteus-medius': [0.2, -26, -10], 'gluteus-minimus': [0.6, -30, 2], tfl: [0.6, -26, 14], 'it-band': [0.5, -24, 10] },
   }),
   'hips-partner-adduction': scene3(OUTER_THIGH_SCENES.partnerAcross, 254, { joint: 'ankleR', label: { en: 'Leg drawn across', zh: '伸直腳拉過另一邊' }, dx: 22, dy: 8, curve: 0.2, tx: -30, ty: 42 }, {

@@ -119,6 +119,7 @@ function demoFor(s: Stretch): Demo | null {
       ...s.secondary.map((id) => label(id, 'secondary')),
     ].filter((l): l is DemoLabel => !!l),
     arrowText: scene.arrow ? loc(scene.arrow.label) : '',
+    gearText: s.equipment?.map((e) => `${e.en} / ${e.zh}`),
     phaseText: scene.phases?.map((p) => loc(p)),
     aria: t('demoLabel', { name: loc(s.name) }),
   };

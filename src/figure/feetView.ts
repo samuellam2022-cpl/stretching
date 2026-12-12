@@ -13,6 +13,7 @@
  */
 import { capsulePath, drawJobs, fanSvg, muscleSvg, type Job, type Level } from './anatomy';
 import type { Anchor, Joints, MuscleLevel, Pt } from './engine';
+import { strapBand } from './strap';
 
 type V = [number, number, number];
 
@@ -256,11 +257,10 @@ export function feetView(spec: FeetViewSpec, t: number, levels: Record<string, M
   const b1 = at(off(ball, 3.6, 0));
   const b2 = at(off(ball, -3.6, 0));
   const h = at(holding.hand);
-  const line = (...pts: Pt[]) => `<path class="strap" d="${pts.map((p, i) => `${i ? 'L' : 'M'}${f1(p.x)} ${f1(p.y)}`).join('')}"/>`;
   const grip = capsule(add(holding.hand, [0, 0, -3]), holding.hand, 3, 2.8, 'anat-skin');
   const group = (s: string) => `<g class="fig-mannequin"><g class="anat">${s}</g></g>`;
 
   const svg =
-    group(head + torso + resting.svg + legL + holding.svg) + line(b1, h, b2) + group(grip + legR) + line(b1, b2);
+    group(head + torso + resting.svg + legL + holding.svg) + strapBand([b1, h], 4) + strapBand([b2, h], 4) + group(grip + legR) + strapBand([b1, b2], 5);
   return { svg, anchors, joints: { hipR: at(hip), kneeR: at(knee), ankleR: at(ankle), toeR: at(toes), head: hc } };
 }
