@@ -1864,7 +1864,7 @@
     {
       "id": "hips-couch-stretch",
       "name": { "en": "Couch stretch", "zh": "梳化伸展" },
-      "summary": { "en": "Back shin up against a sofa or bench, front foot forward, then lift the chest.", "zh": "後腳小腿貼住梳化或長櫈，前腳踏前，再挺起上身。" },
+      "summary": { "en": "Back shin up against a wall or bench, front foot forward, then lift the chest.", "zh": "後腳小腿貼住牆或長櫈，前腳踏前，再挺起上身。" },
       "technique": "static",
       "mode": "equipment",
       "position": "kneeling",
@@ -1878,8 +1878,8 @@
         { "en": "Knee pad", "zh": "膝墊", "substitute": { "en": "cushion or folded towel", "zh": "咕臣或摺埋嘅毛巾" } }
       ],
       "steps": [
-        { "en": "Kneel in front of a sofa with a cushion under your right knee.", "zh": "跪喺梳化前面，右膝下面墊個咕臣。" },
-        { "en": "Place your right shin and foot up against the front of the sofa.", "zh": "將右小腿同腳背貼住梳化正面。" },
+        { "en": "Kneel facing away from a wall or bench, with a pad (a cushion or folded towel) under your right knee.", "zh": "背向牆或長櫈跪低，右膝下面墊個膝墊（咕臣或摺埋嘅毛巾）。" },
+        { "en": "Place your right shin and foot up against the wall or the front of the bench.", "zh": "將右小腿同腳背貼住牆或長櫈正面。" },
         { "en": "Step your left foot forward so the knee is over the ankle.", "zh": "左腳踏前，膝頭喺腳眼正上方。" },
         { "en": "Tuck your tailbone and slowly lift your chest upright. Hold, then switch sides.", "zh": "收尾龍骨，慢慢挺直上身。保持，然後換邊。" }
       ],
@@ -2804,9 +2804,9 @@
         { "en": "Bench", "zh": "長櫈", "substitute": { "en": "bed", "zh": "床" } }
       ],
       "steps": [
-        { "en": "Sit at the very edge of a bed, then lie back while hugging both knees to your chest.", "zh": "坐喺床嘅最邊，抱住兩邊膝頭瞓低。" },
-        { "en": "Keep holding the left knee and slowly lower the right leg so it hangs off the edge.", "zh": "繼續抱住左膝，慢慢放低右腳，等佢垂喺床邊外面。" },
-        { "en": "Let the right thigh relax toward the floor, keeping the lower back flat on the bed.", "zh": "右大腿放鬆向地面垂，腰保持貼住張床。" },
+        { "en": "Sit at the very end of a sturdy bench (or the edge of a bed), then lie back while hugging both knees to your chest.", "zh": "坐喺穩陣長櫈嘅最尾（或者床邊），抱住兩邊膝頭瞓低。" },
+        { "en": "Keep holding the left knee and slowly lower the right leg so it hangs off the end.", "zh": "繼續抱住左膝，慢慢放低右腳，等佢垂出長櫈外面。" },
+        { "en": "Let the right thigh relax toward the floor, keeping the lower back flat on the bench.", "zh": "右大腿放鬆向地面垂，腰保持貼住張長櫈。" },
         { "en": "Hold, then hug the right knee back in and switch sides.", "zh": "保持，然後抱返右膝，換邊。" }
       ],
       "feel": { "en": "At the front of the hip of the hanging leg, sometimes into the upper thigh.", "zh": "垂低嗰隻腳嘅髖部前面，有時大腿上段都會有。" },
