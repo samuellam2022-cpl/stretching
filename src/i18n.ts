@@ -112,6 +112,8 @@ const STRINGS = {
   primary: { en: 'Primary', zh: '主要' },
   secondary: { en: 'Secondary', zh: '次要' },
   fascia: { en: 'Fascia', zh: '筋膜' },
+  notTargetText: { en: 'Fascia is not stretched directly. Stretch the muscle that pulls on it instead.', zh: '筋膜唔會直接拉，拉返牽住佢嘅肌肉就得。' },
+  notTargetGo: { en: 'See stretches for the tensor fasciae latae', zh: '睇闊筋膜張肌嘅動作' },
   primaryMuscles: { en: 'Primary muscles', zh: '主要肌肉' },
   secondaryMuscles: { en: 'Secondary muscles', zh: '次要肌肉' },
   muscleTagHint: { en: 'Tap a muscle to see all its stretches.', zh: '撳肌肉標籤可以睇晒嗰條肌肉嘅動作。' },

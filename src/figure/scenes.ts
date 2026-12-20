@@ -932,14 +932,14 @@ const THIGH: Record<string, Scene> = {
 
   // Outer thigh. The IT band is drawn as a plain pale strip (fascia); the TFL is what lengthens.
   'hips-standing-cross-lean': scene3(OUTER_THIGH_SCENES.crossLean, 290, { joint: 'hipL', label: { en: 'Push the hip out', zh: '髖部向外推' }, dx: 34, dy: 0, curve: 0.2, tx: 50 }, {
-    spots: { 'quadratus-lumborum': [0.5, -26, -4], 'gluteus-medius': [0.4, -28, -4], tfl: [0.4, -28, 8], 'it-band': [0.5, -24, 8] },
+    spots: { 'quadratus-lumborum': [0.5, -26, -4], 'gluteus-medius': [0.4, -28, -4], tfl: [0.4, -28, 8] },
   }),
   'hips-wall-tfl-lean': scene3(OUTER_THIGH_SCENES.wallLean, 272, { joint: 'hipL', label: { en: 'Hip sinks toward the wall', zh: '髖部向牆沉' }, dx: 24, dy: 0, curve: 0.2, tx: 62, ty: 22 }, {
     gear: [[62, 100]],
-    spots: { 'gluteus-medius': [0.2, -26, -10], 'gluteus-minimus': [0.6, -30, 2], tfl: [0.6, -26, 14], 'it-band': [0.5, -24, 10] },
+    spots: { 'gluteus-medius': [0.2, -26, -10], 'gluteus-minimus': [0.6, -30, 2], tfl: [0.6, -26, 14] },
   }),
   'hips-partner-adduction': scene3(OUTER_THIGH_SCENES.partnerAcross, 254, { joint: 'ankleR', label: { en: 'Leg drawn across', zh: '伸直腳拉過另一邊' }, dx: 22, dy: 8, curve: 0.2, tx: -30, ty: 42 }, {
-    spots: { tfl: [0.5, 8, -24], 'it-band': [0.6, 4, 22], 'gluteus-medius': [0.4, -4, 24] },
+    spots: { tfl: [0.5, 8, -24], 'gluteus-medius': [0.4, -4, 24] },
   }),
 };
 

@@ -38,6 +38,10 @@ export interface Muscle {
   group: string;
   /** Where the muscle sits, in plain words. Only some muscles have it. */
   location?: Localized;
+  /** Fascia is connective tissue, not muscle. Its detail page says so. */
+  tissue?: 'muscle' | 'fascia';
+  /** Never offered as a stretch target (the IT band): its page explains instead of listing stretches. */
+  notStretchTarget?: boolean;
 }
 
 /** Something needed for a stretch, e.g. a strap. */
