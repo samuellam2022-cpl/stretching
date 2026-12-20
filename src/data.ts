@@ -13,7 +13,7 @@ interface RawNamed {
 interface RawMuscles {
   regions: RawNamed[];
   groups: (RawNamed & { region: string; mapViews: MapView[]; alsoVia?: string })[];
-  muscles: (RawNamed & { group: string; location?: Localized })[];
+  muscles: (RawNamed & { group: string; location?: Localized; tissue?: 'muscle' | 'fascia'; notStretchTarget?: boolean })[];
 }
 
 const MODES: StretchType[] = ['solo', 'partner', 'equipment'];
@@ -34,11 +34,13 @@ export const groups: MuscleGroup[] = rawMuscles.groups.map((g) => ({
   mapViews: g.mapViews,
   alsoVia: g.alsoVia,
 }));
-export const muscles: Muscle[] = rawMuscles.muscles.map((m) => ({ id: m.id, name: name(m), group: m.group, location: m.location }));
+export const muscles: Muscle[] = rawMuscles.muscles.map((m) => ({ id: m.id, name: name(m), group: m.group, location: m.location, tissue: m.tissue, notStretchTarget: m.notStretchTarget }));
 
 const regionIds = new Set(regions.map((r) => r.id));
 const groupIds = new Set(groups.map((g) => g.id));
 const muscleIds = new Set(muscles.map((m) => m.id));
+/** Tissue that must never be a stretch target (the IT band). */
+const blockedIds = new Set(muscles.filter((m) => m.notStretchTarget).map((m) => m.id));
 
 for (const g of groups) if (!regionIds.has(g.region)) console.warn(`[muscles.json] group "${g.id}": unknown region "${g.region}"`);
 for (const m of muscles) if (!groupIds.has(m.group)) console.warn(`[muscles.json] muscle "${m.id}": unknown group "${m.group}"`);
@@ -72,8 +74,10 @@ function validate(list: Stretch[]): Stretch[] {
     if (s.harder && !isLocalized(s.harder)) problems.push('harder needs { "en", "zh" }');
     const unknown = [...(s.primary ?? []), ...(s.secondary ?? [])].filter((id) => !known(id));
     if (unknown.length) console.warn(`[stretches.json] "${s.id}": unknown muscle or group id(s) ${unknown.join(', ')}`);
-    s.primary = (s.primary ?? []).filter(known);
-    s.secondary = (s.secondary ?? []).filter(known);
+    const blocked = [...(s.primary ?? []), ...(s.secondary ?? [])].filter((id) => blockedIds.has(id));
+    if (blocked.length) console.warn(`[stretches.json] "${s.id}": ${blocked.join(', ')} is not a stretch target and was ignored`);
+    s.primary = (s.primary ?? []).filter((id) => known(id) && !blockedIds.has(id));
+    s.secondary = (s.secondary ?? []).filter((id) => known(id) && !blockedIds.has(id));
     if (!s.primary.length) problems.push('needs at least one known primary muscle');
     if (problems.length) {
       console.warn(`[stretches.json] Skipping "${s.id || s.name?.en}": ${problems.join(', ')}`);

@@ -1937,7 +1937,7 @@
       "perSide": true,
       "holdSeconds": 30,
       "sets": 2,
-      "primary": ["tfl", "it-band"],
+      "primary": ["tfl"],
       "secondary": ["gluteus-medius", "quadratus-lumborum"],
       "steps": [
         { "en": "Stand tall and cross your right leg behind your left.", "zh": "企直，右腳交叉放喺左腳後面。" },
@@ -1968,7 +1968,7 @@
       "perSide": true,
       "holdSeconds": 30,
       "sets": 2,
-      "primary": ["tfl", "it-band"],
+      "primary": ["tfl"],
       "secondary": ["gluteus-medius", "gluteus-minimus"],
       "equipment": [
         { "en": "Wall", "zh": "牆" }
@@ -2002,7 +2002,7 @@
       "perSide": true,
       "holdSeconds": 30,
       "sets": 2,
-      "primary": ["tfl", "it-band"],
+      "primary": ["tfl"],
       "secondary": ["gluteus-medius"],
       "steps": [
         { "en": "Lie on your back with both legs straight.", "zh": "仰臥，雙腳伸直。" },
@@ -2575,8 +2575,8 @@
       "perSide": true,
       "holdSeconds": 30,
       "sets": 2,
-      "primary": ["biceps-femoris"],
-      "secondary": ["gluteus-maximus", "it-band"],
+      "primary": ["hamstrings"],
+      "secondary": ["gluteus-maximus"],
       "equipment": [
         { "en": "Strap", "zh": "伸展帶", "substitute": { "en": "towel or belt", "zh": "毛巾或皮帶" } }
       ],
@@ -2586,7 +2586,7 @@
         { "en": "Hold the strap in your left hand and draw the leg a little across to the left, turning the toes slightly inward.", "zh": "用左手揸住伸展帶，將隻腳拉向左邊少少，腳趾微微向內轉。" },
         { "en": "Keep the right hip on the floor. Hold, then switch legs.", "zh": "右邊臀部保持貼地。保持，然後換腳。" }
       ],
-      "feel": { "en": "Along the outer back of the thigh, toward the outside of the knee.", "zh": "大腿後面偏外側，去到膝頭外側。" },
+      "feel": { "en": "Along the back of the thigh, a little more on the outer side.", "zh": "大腿後面，偏外側少少。" },
       "mistakes": [
         { "en": "Letting the hip roll off the floor.", "zh": "臀部碌離地面。" },
         { "en": "Bending the knee.", "zh": "屈咗膝頭。" }
@@ -2610,7 +2610,7 @@
       "holdSeconds": 30,
       "sets": 2,
       "primary": ["semitendinosus", "semimembranosus"],
-      "secondary": ["gracilis", "adductor-magnus"],
+      "secondary": ["gracilis", "adductor-magnus", "biceps-femoris"],
       "equipment": [
         { "en": "Strap", "zh": "伸展帶", "substitute": { "en": "towel or belt", "zh": "毛巾或皮帶" } }
       ],

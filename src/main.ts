@@ -1,5 +1,5 @@
 import './style.css';
-import { getRegion, getStretch, nameOf } from './data';
+import { getMuscle, getRegion, getStretch, nameOf } from './data';
 import { toggleFavourite } from './favourites';
 import { mountDemo, type Demo, type DemoLabel } from './figure/player';
 import { sceneFor } from './figure/scenes';
@@ -115,7 +115,7 @@ function demoFor(s: Stretch): Demo | null {
     muscles: { primary: s.primary, secondary: s.secondary },
     labels: [
       // The IT band is fascia, not muscle, so it doesn't get the red "Primary" badge (display only).
-      ...s.primary.map((id) => label(id, id === 'it-band' ? 'fascia' : 'primary')),
+      ...s.primary.map((id) => label(id, getMuscle(id)?.notStretchTarget ? 'fascia' : 'primary')),
       ...s.secondary.map((id) => label(id, 'secondary')),
     ].filter((l): l is DemoLabel => !!l),
     arrowText: scene.arrow ? loc(scene.arrow.label) : '',

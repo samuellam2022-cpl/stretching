@@ -212,7 +212,9 @@ export function homeView(view: MapView, regionId?: string): View {
 }
 
 /** Header block shared by the group and muscle screens. */
-function listHead(crumb: string, name: Localized, location?: Localized): string {
+const FASCIA_NOTE: Localized = { en: 'Fascia, not a muscle', zh: '筋膜，唔係肌肉' };
+
+function listHead(crumb: string, name: Localized, location?: Localized, tissue?: 'muscle' | 'fascia'): string {
   // Optional "where is it" lines under the names; nothing is rendered when there is no location.
   const cur = getLang();
   const locLines = location
@@ -220,12 +222,18 @@ function listHead(crumb: string, name: Localized, location?: Localized): string 
           <p class="muscle-location" lang="${cur === 'zh' ? 'zh-HK' : 'en'}">${esc(loc(location))}</p>
           <p class="muscle-location" lang="${cur === 'zh' ? 'en' : 'zh-HK'}">${esc(locOther(location))}</p>`
     : '';
+  const fasciaLines =
+    tissue === 'fascia'
+      ? `
+          <p class="muscle-location" lang="${cur === 'zh' ? 'zh-HK' : 'en'}">${esc(loc(FASCIA_NOTE))}</p>
+          <p class="muscle-location" lang="${cur === 'zh' ? 'en' : 'zh-HK'}">${esc(locOther(FASCIA_NOTE))}</p>`
+      : '';
   return `
       <div class="muscle-head">
         <div>
           <p class="detail-part">${esc(crumb)}</p>
           <h1 class="detail-title">${esc(loc(name))}</h1>
-          <p class="muscle-other" lang="${getLang() === 'zh' ? 'en' : 'zh-HK'}">${esc(locOther(name))}</p>${locLines}
+          <p class="muscle-other" lang="${getLang() === 'zh' ? 'en' : 'zh-HK'}">${esc(locOther(name))}</p>${locLines}${fasciaLines}
         </div>
       </div>`;
 }
@@ -325,8 +333,12 @@ export function muscleView(id: string, filter: Filter): View | null {
     parent: group && hasGroupLevel(group.region) ? `#/group/${group.id}` : regionRoute(group?.region ?? ''),
     tab: 'browse',
     html: `
-      ${listHead(crumb, m.name, m.location)}
-      <h2 class="panel-title">${t('stretchesFor')}</h2>
+      ${listHead(crumb, m.name, m.location, m.tissue)}
+      ${
+        m.notStretchTarget
+          ? `<p class="lead">${t('notTargetText')}</p>
+      <a class="btn-primary ham-go" href="#/muscle/tfl">${t('notTargetGo')}${CHEVRON}</a>`
+          : `<h2 class="panel-title">${t('stretchesFor')}</h2>
       <div class="chips" role="tablist" aria-label="${t('filterLabel')}">${filterChips(all, filter)}</div>
       ${sectionedList(
         [
@@ -336,7 +348,8 @@ export function muscleView(id: string, filter: Filter): View | null {
           { title: t('secCoverage'), role: 'wholeGroup', list: b.coverage },
         ],
         filter,
-      )}`,
+      )}`
+      }`,
   };
 }
 
