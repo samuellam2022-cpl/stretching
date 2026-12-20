@@ -2576,7 +2576,7 @@
       "holdSeconds": 30,
       "sets": 2,
       "primary": ["hamstrings"],
-      "secondary": ["gluteus-maximus", "tfl"],
+      "secondary": ["gluteus-maximus"],
       "equipment": [
         { "en": "Strap", "zh": "伸展帶", "substitute": { "en": "towel or belt", "zh": "毛巾或皮帶" } }
       ],
