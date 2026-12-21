@@ -20,7 +20,7 @@ import { favouriteIds, isFavourite } from './favourites';
 import { demoGifFor } from './demoGifs';
 import { usesAnatomy } from './figure/scene';
 import { sceneFor } from './figure/scenes';
-import { HAMSTRING_IDS, hamstringMapSvg } from './hamstringMap';
+import { MAP_MUSCLE_IDS, mapFor, muscleMapSvg, type MuscleMap } from './muscleMaps';
 import { getLang, loc, locOther, t } from './i18n';
 import { RING_LENGTH, segmentLabel, segmentsOf } from './timer';
 import type { Localized, MapView, Muscle, MuscleGroup, Stretch, StretchType } from './types';
@@ -238,15 +238,12 @@ function listHead(crumb: string, name: Localized, location?: Localized, tissue?:
       </div>`;
 }
 
-// ---------- Hamstrings pilot: pick a muscle on a drawing instead of from a list ----------
-
-/** Groups that use the picture instead of the muscle list (pilot: hamstrings only). */
-const hasMuscleMap = (groupId: string): boolean => groupId === 'hamstrings';
+// ---------- Thigh groups: pick a muscle on a drawing instead of from a list ----------
 
 /** Muscle chosen on the picture. Lives only while the group screen is open. */
 let pickedMuscle: string | undefined;
 export const pickMuscle = (id: string): void => {
-  if (HAMSTRING_IDS.includes(id)) pickedMuscle = id;
+  if (MAP_MUSCLE_IDS.includes(id)) pickedMuscle = id;
 };
 export const clearPickedMuscle = (): void => {
   pickedMuscle = undefined;
@@ -271,7 +268,7 @@ function pickedPanel(m: Muscle | undefined): string {
 }
 
 /** The drawing, a colour key (also tappable) and the panel for the chosen muscle. */
-function muscleMapBlock(group: MuscleGroup): string {
+function muscleMapBlock(group: MuscleGroup, map: MuscleMap): string {
   const list = musclesInGroup(group.id);
   const picked = list.find((m) => m.id === pickedMuscle);
   const keys = list
@@ -282,7 +279,7 @@ function muscleMapBlock(group: MuscleGroup): string {
     .join('');
   return `
       <h2 class="panel-title">${t('hamPick')}</h2>
-      <div class="ham-figure">${hamstringMapSvg(picked?.id)}</div>
+      <div class="ham-figure">${muscleMapSvg(map, picked?.id)}</div>
       <div class="ham-keys">${keys}</div>
       ${pickedPanel(picked)}
       <p class="ham-note">${t('hamNote')}</p>`;
@@ -295,6 +292,7 @@ export function groupView(id: string, filter: Filter): View | null {
   const region = getRegion(g.region);
   const gs = groupStretches(g.id);
   const all = uniqueCount([gs.primary, gs.secondary]);
+  const map = mapFor(g.id);
   return {
     title: loc(g.name),
     parent: regionRoute(g.region),
@@ -302,8 +300,8 @@ export function groupView(id: string, filter: Filter): View | null {
     html: `
       ${listHead(region ? loc(region.name) : '', g.name)}
       ${
-        hasMuscleMap(g.id)
-          ? muscleMapBlock(g)
+        map
+          ? muscleMapBlock(g, map)
           : `<h2 class="panel-title">${t('groupMuscles')}</h2>
       <ul class="cards">${musclesInGroup(g.id).map(muscleCard).join('')}</ul>`
       }

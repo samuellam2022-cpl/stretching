@@ -58,9 +58,8 @@ const STRINGS = {
   muscleStretchCount: { en: '{n} stretches', zh: '{n} 個動作' },
   groupMuscles: { en: 'Pick a muscle', zh: '揀肌肉' },
   hamPick: { en: 'Tap a hamstring muscle', zh: '撳一條大腿後側肌肉' },
-  hamMapAria: { en: 'Back of the right thigh with the three hamstring muscles', zh: '右大腿後面，三條大腿後側肌肉' },
-  hamMedial: { en: 'Medial (inner)', zh: '內側' },
-  hamLateral: { en: 'Lateral (outer)', zh: '外側' },
+  mapInner: { en: 'Inner (toward midline)', zh: '內側（向身體中線）' },
+  mapOuter: { en: 'Outer', zh: '外側' },
   hamHint: { en: 'Tap a muscle on the picture to see its name and where it is.', zh: '撳圖上嘅肌肉，睇佢嘅名同位置。' },
   hamSeeStretches: { en: 'Stretches for this muscle ({n})', zh: '拉呢條肌肉嘅動作（{n}）' },
   hamNote: {
