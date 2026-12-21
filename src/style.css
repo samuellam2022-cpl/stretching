@@ -19,9 +19,13 @@
   --partner-bg: #f4e6f8;
   --equipment: #b45309;
   --equipment-bg: #fdecd9;
-  --ham-bf: #7fb0e3;
-  --ham-st: #f0b866;
-  --ham-sm: #c39ad8;
+  --map-t1: #7fb0e3;
+  --map-t2: #f0b866;
+  --map-t3: #c39ad8;
+  --map-t4: #79c39b;
+  --map-t5: #ec9a9a;
+  --map-fascia: #f6f3e8;
+  --map-fascia-line: #cfc8ae;
   --map-context: #d3dbd7;
   --map-context-2: #c3cdc8;
   --map-hl: #e5484d;
@@ -56,9 +60,13 @@
     --partner-bg: #2f1d36;
     --equipment: #f2a65e;
     --equipment-bg: #3a2512;
-    --ham-bf: #5b8fc4;
-    --ham-st: #d49a4a;
-    --ham-sm: #a97bc0;
+    --map-t1: #5b8fc4;
+    --map-t2: #d49a4a;
+    --map-t3: #a97bc0;
+    --map-t4: #4f9e78;
+    --map-t5: #c46f6f;
+    --map-fascia: #8d8a7c;
+    --map-fascia-line: #b3ae98;
     --map-context: #34413c;
     --map-context-2: #3e4c46;
     --map-hl: #ff6b6f;
@@ -1544,9 +1552,34 @@ svg {
   transition: fill-opacity 0.12s ease;
 }
 
-.ham-muscle[data-m='biceps-femoris'] { fill: var(--ham-bf); }
-.ham-muscle[data-m='semitendinosus'] { fill: var(--ham-st); }
-.ham-muscle[data-m='semimembranosus'] { fill: var(--ham-sm); }
+.ham-muscle[data-tone='1'] { fill: var(--map-t1); --tone: var(--map-t1); }
+.ham-muscle[data-tone='2'] { fill: var(--map-t2); --tone: var(--map-t2); }
+.ham-muscle[data-tone='3'] { fill: var(--map-t3); --tone: var(--map-t3); }
+.ham-muscle[data-tone='4'] { fill: var(--map-t4); --tone: var(--map-t4); }
+.ham-muscle[data-tone='5'] { fill: var(--map-t5); --tone: var(--map-t5); }
+
+/* Fascia (the IT band): pale, with a fine border, so it doesn't read as muscle. */
+.ham-muscle[data-tone='fascia'] {
+  fill: var(--map-fascia);
+  stroke: var(--map-fascia-line);
+  stroke-width: 1.2;
+}
+
+/* Deep muscles: dashed outline only, over whatever covers them. Picked from the chips. */
+.ham-muscle.map-deep {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+  pointer-events: none;
+}
+
+.ham-map .ham-muscle.map-deep[data-on='true'] {
+  fill: var(--tone);
+  fill-opacity: 0.55;
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
 
 /* Once one is chosen the others step back; the chosen one gets a dark outline. */
 .ham-map[data-has-selection] .ham-muscle {
@@ -1598,6 +1631,11 @@ svg {
 
 .map-context-2 {
   fill: var(--map-context-2);
+  pointer-events: none;
+}
+
+.map-region {
+  fill: var(--map-context);
   pointer-events: none;
 }
 
@@ -1721,9 +1759,59 @@ svg {
   background: var(--surface-2);
 }
 
-.ham-key[data-m='biceps-femoris'] .ham-swatch { background: var(--ham-bf); }
-.ham-key[data-m='semitendinosus'] .ham-swatch { background: var(--ham-st); }
-.ham-key[data-m='semimembranosus'] .ham-swatch { background: var(--ham-sm); }
+.ham-key[data-tone='1'] .ham-swatch { background: var(--map-t1); }
+.ham-key[data-tone='2'] .ham-swatch { background: var(--map-t2); }
+.ham-key[data-tone='3'] .ham-swatch { background: var(--map-t3); }
+.ham-key[data-tone='4'] .ham-swatch { background: var(--map-t4); }
+.ham-key[data-tone='5'] .ham-swatch { background: var(--map-t5); }
+.ham-key[data-tone='fascia'] .ham-swatch { background: var(--map-fascia); border: 1px solid var(--map-fascia-line); }
+
+/* Deep muscles: hollow dashed swatch, like their outline on the drawing. */
+.ham-key[data-deep] .ham-swatch {
+  background: none !important;
+  border: 2px dashed var(--muted);
+}
+
+.ham-deep-tag {
+  margin-left: -2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.map-deep-tag {
+  fill: var(--muted) !important;
+  font-size: 10px !important;
+  font-style: italic;
+}
+
+/* Bones that place the picture (hip bone, kneecap, pubic bone). */
+.map-bone {
+  fill: var(--map-context-2);
+  stroke: var(--muted);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.map-inset-hl-edge {
+  stroke-width: 4;
+}
+
+.map-midline {
+  stroke: var(--muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 5 4;
+  pointer-events: none;
+}
+
+.ham-key[data-deep][data-tone='1'] .ham-swatch { border-color: var(--map-t1); }
+.ham-key[data-deep][data-tone='2'] .ham-swatch { border-color: var(--map-t2); }
+.ham-key[data-deep][data-tone='3'] .ham-swatch { border-color: var(--map-t3); }
+.ham-key[data-deep][data-tone='4'] .ham-swatch { border-color: var(--map-t4); }
+.ham-key[data-deep][data-tone='5'] .ham-swatch { border-color: var(--map-t5); }
 
 .ham-panel {
   display: flex;

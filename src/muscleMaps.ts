@@ -36,6 +36,10 @@ export interface MapMuscle {
   dot: P;
   /** Label position: x, y and which way the text runs from x. */
   label: { x: number; y: number; anchor: 'start' | 'middle' | 'end' };
+  /** Colour on the drawing and its chip. 'fascia' is a pale, non-muscle fill (the IT band). */
+  tone: 1 | 2 | 3 | 4 | 5 | 'fascia';
+  /** Can't be seen from the surface: drawn as a dashed outline, picked from the chips under the drawing. */
+  deep?: boolean;
 }
 
 /** A grey neighbouring body part, named so the picture is easy to place. */
@@ -53,6 +57,10 @@ type InsetView = 'back' | 'front';
 
 export interface MuscleMap {
   group: string;
+  /** Heading above the drawing. */
+  pick: Localized;
+  /** Small print under the drawing: what is simplified or hidden. */
+  note: Localized;
   /** x, y, width, height. */
   viewBox: [number, number, number, number];
   aria: Localized;
@@ -67,7 +75,8 @@ export interface MuscleMap {
   innerSide: 'left' | 'right';
   /** y of the inner/outer arrows; they run from the picture's centre out to its edges. */
   arrowY: number;
-  inset: { x: number; y: number; view: InsetView; caption: Localized };
+  /** Corner figure: where it sits, which way it faces, and which part of the right thigh is highlighted. */
+  inset: { x: number; y: number; view: InsetView; hl: 'center' | 'inner' | 'outer'; caption: Localized };
 }
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -86,7 +95,7 @@ const textLines = (s: string, x: number, y: number, anchor: string, cls: string,
 
 /** Small full-body figure with the right thigh highlighted. (cx, top) is the top of the head. */
 function insetFigure(map: MuscleMap): string {
-  const { x, y, view, caption } = map.inset;
+  const { x, y, view, hl, caption } = map.inset;
   // From behind, the person's right is the viewer's right; from the front it is the viewer's left.
   const rightIsViewerRight = view === 'back';
   const legX = (right: boolean) => x + ((right === rightIsViewerRight ? 1 : -1) * 6);
@@ -94,7 +103,9 @@ function insetFigure(map: MuscleMap): string {
   const knee = hip + 30;
   const foot = hip + 60;
   const leg = (right: boolean) => `<line x1="${legX(right)}" y1="${hip}" x2="${legX(right) + (right === rightIsViewerRight ? 1 : -1)}" y2="${foot}"/>`;
-  const rx = legX(true);
+  // Outer = away from the figure's midline: the viewer's right from behind, the viewer's left from the front.
+  const outerDir = rightIsViewerRight ? 1 : -1;
+  const rx = legX(true) + (hl === 'outer' ? 3 * outerDir : hl === 'inner' ? -3 * outerDir : 0);
   const dx = rightIsViewerRight ? 0.5 : -0.5;
   return `<g class="map-inset" aria-hidden="true">
     <rect class="map-inset-box" x="${x - 44}" y="${y - 8}" width="88" height="${foot - y + 40}" rx="10"/>
@@ -106,7 +117,7 @@ function insetFigure(map: MuscleMap): string {
       <line x1="${x + 11}" y1="${y + 22}" x2="${x + 20}" y2="${y + 60}"/>
       ${leg(false)}${leg(true)}
     </g>
-    <line class="map-inset-hl" x1="${rx}" y1="${hip + 3}" x2="${rx + dx}" y2="${knee}"/>
+    <line class="map-inset-hl${hl === 'center' ? '' : ' map-inset-hl-edge'}" x1="${rx}" y1="${hip + 3}" x2="${rx + dx}" y2="${knee}"/>
     ${textLines(loc(caption), x, foot + 20, 'middle', 'map-inset-caption')}
   </g>`;
 }
@@ -137,11 +148,18 @@ function sideArrows(map: MuscleMap): string {
 /** The picture. `selected` is a muscle id or undefined. Tapping a shape is handled in main.ts via data-pick-muscle. */
 export function muscleMapSvg(map: MuscleMap, selected?: string): string {
   const shapes = map.muscles
+    .filter((m) => !m.deep)
     .map((m) => {
       const name = getMuscle(m.id) ? loc(getMuscle(m.id)!.name) : m.id;
       const on = m.id === selected;
-      return `<path class="ham-muscle" data-pick-muscle="${m.id}" data-m="${m.id}" d="${m.d}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(name)}"${on ? ' data-on="true"' : ''}/>`;
+      return `<path class="ham-muscle" data-pick-muscle="${m.id}" data-m="${m.id}" data-tone="${m.tone}" d="${m.d}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(name)}"${on ? ' data-on="true"' : ''}/>`;
     })
+    .join('');
+  // Deep muscles: a dashed outline over what covers them. Not tappable (taps go to the muscle on top);
+  // they are picked from the chips under the drawing and fill in when chosen.
+  const deep = map.muscles
+    .filter((m) => m.deep)
+    .map((m) => `<path class="ham-muscle map-deep" data-m="${m.id}" data-tone="${m.tone}" d="${m.d}" aria-hidden="true"${m.id === selected ? ' data-on="true"' : ''}/>`)
     .join('');
 
   const labels = map.muscles
@@ -151,14 +169,17 @@ export function muscleMapSvg(map: MuscleMap, selected?: string): string {
       return `<g class="ham-label" aria-hidden="true">
       <line x1="${lineFrom[0]}" y1="${lineFrom[1]}" x2="${m.dot[0]}" y2="${m.dot[1]}"/>
       <circle cx="${m.dot[0]}" cy="${m.dot[1]}" r="3"/>
-      <text x="${m.label.x}" y="${m.label.y}" text-anchor="${m.label.anchor}">${esc(shortName(m.id))}</text>
+      <text x="${m.label.x}" y="${m.label.y}" text-anchor="${m.label.anchor}">${esc(shortName(m.id))}</text>${
+        m.deep ? `<text class="map-deep-tag" x="${m.label.x}" y="${m.label.y + 12}" text-anchor="${m.label.anchor}">${esc(t('mapDeep'))}</text>` : ''
+      }
     </g>`;
     })
     .join('');
 
   const landmarks = map.landmarks
     .map((l) => {
-      const line = l.to ? `<line x1="${l.anchor === 'start' ? l.x - 3 : l.x + 3}" y1="${l.y - 4}" x2="${l.to[0]}" y2="${l.to[1]}"/>` : '';
+      const from: P = l.anchor === 'middle' ? [l.x, l.y - 11] : [l.anchor === 'start' ? l.x - 3 : l.x + 3, l.y - 4];
+      const line = l.to ? `<line x1="${from[0]}" y1="${from[1]}" x2="${l.to[0]}" y2="${l.to[1]}"/>` : '';
       return `${line}<text x="${l.x}" y="${l.y}" text-anchor="${l.anchor}" lang="${getLang() === 'zh' ? 'zh-HK' : 'en'}">${esc(loc(l.text))}</text>`;
     })
     .join('');
@@ -166,6 +187,7 @@ export function muscleMapSvg(map: MuscleMap, selected?: string): string {
   return `<svg class="ham-map" data-map="${map.group}" viewBox="${map.viewBox.join(' ')}" role="group" aria-label="${esc(loc(map.aria))}"${selected ? ' data-has-selection="true"' : ''}>
     ${map.under}
     ${shapes}
+    ${deep}
     ${map.over}
     ${labels}
     <g class="map-landmarks" aria-hidden="true">${landmarks}</g>
@@ -212,6 +234,11 @@ const HAM_BUTTOCK_FAR = smooth([[90, -40], [64, -62], [30, -58], [14, -26], [16,
 
 const HAMSTRINGS: MuscleMap = {
   group: 'hamstrings',
+  pick: { en: 'Tap a hamstring muscle', zh: '撳一條大腿後側肌肉' },
+  note: {
+    en: 'Schematic view of the back of the right thigh, simplified and not to scale. The semimembranosus lies deeper and is partly covered by the semitendinosus. The short head of the biceps femoris is deeper still and is not drawn separately. Muscle borders are approximate.',
+    zh: '右大腿後面嘅示意圖，已簡化，比例僅供參考。半膜肌位置較深，部分被半腱肌遮住；股二頭肌短頭更深，冇另外畫出。肌肉界線只係大概位置。',
+  },
   viewBox: [-16, -96, 352, 580],
   aria: {
     en: 'Back of the right thigh with the three hamstring muscles, between the buttock and the back of the knee',
@@ -234,6 +261,7 @@ const HAMSTRINGS: MuscleMap = {
         [114, 50], [132, 42], [146, 48], [154, 110], [158, 180], [155, 240], [150, 290], [142, 330], [138, 348],
         [130, 348], [124, 330], [128, 290], [126, 250], [121, 200], [116, 150], [113, 100],
       ]),
+      tone: 3,
       dot: [132, 230],
       label: { x: 98, y: 248, anchor: 'end' },
     },
@@ -243,6 +271,7 @@ const HAMSTRINGS: MuscleMap = {
         [128, 48], [142, 43], [154, 50], [162, 110], [165, 170], [160, 215], [156, 260], [152, 310], [147, 346],
         [140, 346], [142, 300], [145, 255], [144, 215], [138, 170], [131, 110], [126, 70],
       ]),
+      tone: 2,
       dot: [140, 110],
       label: { x: 98, y: 132, anchor: 'end' },
     },
@@ -252,6 +281,7 @@ const HAMSTRINGS: MuscleMap = {
         [152, 50], [160, 45], [182, 90], [198, 140], [208, 200], [211, 260], [209, 305], [203, 332], [198, 344],
         [190, 344], [188, 320], [181, 285], [172, 240], [168, 190], [166, 140], [162, 92], [156, 64],
       ]),
+      tone: 1,
       dot: [190, 200],
       label: { x: 236, y: 204, anchor: 'start' },
     },
@@ -263,10 +293,265 @@ const HAMSTRINGS: MuscleMap = {
   ],
   innerSide: 'left',
   arrowY: -78,
-  inset: { x: 32, y: 324, view: 'back', caption: { en: 'Right leg, back view', zh: '右腳，由後面睇' } },
+  inset: { x: 32, y: 324, view: 'back', hl: 'center', caption: { en: 'Right leg, back view', zh: '右腳，由後面睇' } },
 };
 
-const MAPS: MuscleMap[] = [HAMSTRINGS];
+// ---------- Shared pieces for the front views of the right thigh ----------
+//
+// Front view of the right leg: the viewer's left is lateral (outer side), the viewer's right is
+// medial (towards the midline). The outer edge is higher (hip) and the inner edge starts lower,
+// at the groin.
+
+const FRONT_THIGH = smooth([
+  [96, 30], [98, 120], [104, 200], [112, 270], [120, 330], [128, 372],
+  [204, 372], [212, 330], [220, 270], [228, 200], [234, 120], [240, 64],
+]);
+/** Top of the shin and the front of the knee, running off the bottom of the picture. */
+const SHIN = smooth([[130, 356], [204, 356], [212, 396], [208, 450], [202, 520], [136, 520], [128, 450], [124, 396]]);
+const kneecap = (cx: number) => `<ellipse class="map-bone" cx="${cx}" cy="388" rx="20" ry="24"/>`;
+/** Front point of the hip bone (anterior superior iliac spine). */
+const asis = (cx: number, cy: number) => `<ellipse class="map-bone" cx="${cx}" cy="${cy}" rx="9" ry="6"/>`;
+
+// ---------- Quadriceps: front of the right thigh ----------
+//
+//  - Rectus femoris: down the middle, from just below the front point of the hip bone to the
+//    top of the kneecap. Crosses the hip and the knee.
+//  - Vastus lateralis: the large outer one, from the top of the thigh bone to the outer kneecap.
+//  - Vastus medialis: the inner one, its bulk a teardrop just above and inside the knee.
+//  - Vastus intermedius: deep, on the front of the thigh bone under the rectus femoris. Dashed.
+// The lower belly and the pelvis are grey above the groin crease; a glimpse of the left thigh
+// sits past the midline.
+
+const QUAD_PELVIS = smooth([[-60, -60], [380, -60], [380, 52], [320, 70], [250, 84], [200, 52], [150, 22], [106, -4], [80, -12], [40, -14], [-60, -10]]);
+const QUAD_OTHER_THIGH = smooth([[262, 96], [310, 84], [380, 84], [380, 520], [276, 520], [268, 380], [262, 240]]);
+
+const QUADRICEPS: MuscleMap = {
+  group: 'quadriceps',
+  pick: { en: 'Tap a quadriceps muscle', zh: '撳一條股四頭肌' },
+  note: {
+    en: 'Schematic view of the front of the right thigh, simplified and not to scale. The vastus intermedius lies deep under the rectus femoris and is shown as a dashed outline: pick it from the names below the drawing. Muscle borders are approximate.',
+    zh: '右大腿前面嘅示意圖，已簡化，比例僅供參考。股中間肌喺股直肌下面，位置較深，用虛線畫出：喺圖下面嘅名度揀。肌肉界線只係大概位置。',
+  },
+  viewBox: [-40, -96, 400, 580],
+  aria: {
+    en: 'Front of the right thigh with the four quadriceps muscles, between the hip and the kneecap',
+    zh: '右大腿前面，四條股四頭肌，上面係髖部，下面係膝蓋骨',
+  },
+  under: `
+    <path class="map-context map-context-far" d="${QUAD_OTHER_THIGH}"/>
+    <path class="map-context" d="${SHIN}"/>
+    <path class="ham-thigh" d="${FRONT_THIGH}"/>`,
+  over: `
+    <path class="map-context" d="${QUAD_PELVIS}"/>
+    ${asis(100, -10)}
+    ${kneecap(166)}`,
+  muscles: [
+    {
+      id: 'vastus-lateralis',
+      d: smooth([[100, 46], [118, 40], [132, 100], [142, 180], [148, 260], [152, 330], [150, 374], [136, 376], [122, 340], [110, 280], [103, 200], [99, 120]]),
+      tone: 1,
+      dot: [124, 220],
+      label: { x: 86, y: 224, anchor: 'end' },
+    },
+    {
+      id: 'vastus-medialis',
+      d: smooth([[196, 190], [210, 182], [222, 240], [222, 310], [210, 356], [186, 378], [174, 372], [180, 330], [188, 280], [190, 236]]),
+      tone: 3,
+      dot: [206, 300],
+      label: { x: 250, y: 322, anchor: 'start' },
+    },
+    {
+      id: 'rectus-femoris',
+      d: smooth([[124, 12], [140, 10], [156, 50], [174, 120], [180, 200], [178, 270], [172, 330], [168, 364], [158, 364], [152, 330], [146, 270], [140, 200], [132, 120], [122, 56]]),
+      tone: 2,
+      dot: [162, 170],
+      label: { x: 250, y: 140, anchor: 'start' },
+    },
+    {
+      id: 'vastus-intermedius',
+      d: smooth([[136, 80], [160, 72], [180, 150], [188, 240], [184, 320], [170, 356], [154, 350], [144, 270], [138, 170]]),
+      tone: 4,
+      deep: true,
+      dot: [186, 236],
+      label: { x: 250, y: 232, anchor: 'start' },
+    },
+  ],
+  landmarks: [
+    { text: { en: 'Hip bone, front point', zh: '盆骨前面突出嘅骨' }, x: 86, y: -26, anchor: 'end', to: [96, -14] },
+    { text: { en: 'Groin', zh: '腹股溝' }, x: 258, y: 60, anchor: 'start', to: [234, 70] },
+    { text: { en: 'Kneecap', zh: '膝蓋骨' }, x: 236, y: 398, anchor: 'start', to: [186, 392] },
+    { text: { en: 'Top of shin', zh: '小腿骨上端' }, x: 236, y: 452, anchor: 'start', to: [206, 446] },
+    { text: { en: 'Left thigh', zh: '左大腿' }, x: 322, y: 480, anchor: 'middle' },
+  ],
+  innerSide: 'right',
+  arrowY: -78,
+  inset: { x: 16, y: 324, view: 'front', hl: 'center', caption: { en: 'Right leg, front view', zh: '右腳，由前面睇' } },
+};
+
+// ---------- Adductors: inner side of the right thigh, seen from the front ----------
+//
+// The thigh is turned so its inner side faces the viewer. The muscles fan out from the pubic bone
+// (top right, at the midline) down to the inner thigh bone and the inner knee:
+//  - Pectineus: short, the highest and most outer, just below the groin.
+//  - Adductor longus: the diagonal band from the pubic bone to the middle of the thigh bone.
+//  - Adductor brevis: deep under the pectineus and adductor longus. Dashed.
+//  - Gracilis: long and thin along the inner edge, down past the knee to the inner shin.
+//  - Adductor magnus: mostly further back; only its inner part shows, between the gracilis and
+//    the adductor longus, down to just above the inner knee.
+// The front of the thigh (quadriceps) is grey on the outer side.
+
+const ADD_THIGH = smooth([
+  [96, 30], [98, 120], [104, 200], [112, 270], [120, 330], [128, 372],
+  [206, 372], [222, 330], [236, 270], [246, 200], [252, 120], [256, 56],
+]);
+const ADD_PELVIS = smooth([[-60, -60], [380, -60], [380, 40], [300, 40], [262, 46], [200, 22], [150, 6], [106, -4], [80, -12], [40, -14], [-60, -10]]);
+const ADD_PUBIS = smooth([[200, 20], [250, 12], [292, 18], [298, 38], [262, 50], [214, 40]]);
+const ADD_OTHER_THIGH = smooth([[308, 60], [380, 56], [380, 520], [322, 520], [310, 300]]);
+const ADD_QUADS = smooth([[98, 40], [150, 20], [166, 110], [160, 220], [170, 300], [180, 372], [128, 372], [112, 280], [100, 160]]);
+
+const ADDUCTORS: MuscleMap = {
+  group: 'adductors',
+  pick: { en: 'Tap an adductor muscle', zh: '撳一條內收肌' },
+  note: {
+    en: 'Schematic view of the inner side of the right thigh, seen from the front, simplified and not to scale. The adductor brevis lies deep under the pectineus and adductor longus and is shown as a dashed outline: pick it from the names below the drawing. Most of the adductor magnus is further back; only its inner part shows here. Muscle borders are approximate.',
+    zh: '由前面睇右大腿內側嘅示意圖，已簡化，比例僅供參考。內收短肌喺恥骨肌同內收長肌下面，位置較深，用虛線畫出：喺圖下面嘅名度揀。內收大肌大部分喺較後位置，呢度只見到內側部分。肌肉界線只係大概位置。',
+  },
+  viewBox: [-40, -96, 400, 580],
+  aria: {
+    en: 'Inner side of the right thigh with the five adductor muscles, from the pubic bone down to the inner knee',
+    zh: '右大腿內側，五條內收肌，由恥骨去到膝頭內側',
+  },
+  under: `
+    <path class="map-context map-context-far" d="${ADD_OTHER_THIGH}"/>
+    <path class="map-context" d="${SHIN}"/>
+    <path class="ham-thigh" d="${ADD_THIGH}"/>
+    <path class="map-region" d="${ADD_QUADS}"/>`,
+  over: `
+    <path class="map-context" d="${ADD_PELVIS}"/>
+    <path class="map-bone" d="${ADD_PUBIS}"/>
+    <line class="map-midline" x1="298" y1="-56" x2="298" y2="112"/>
+    ${kneecap(152)}`,
+  muscles: [
+    {
+      id: 'adductor-magnus',
+      d: smooth([[230, 96], [240, 130], [232, 210], [216, 282], [200, 342], [186, 346], [186, 296], [184, 246], [202, 186], [218, 128]]),
+      tone: 3,
+      dot: [214, 262],
+      label: { x: 258, y: 272, anchor: 'start' },
+    },
+    {
+      id: 'pectineus',
+      d: smooth([[184, 26], [214, 32], [206, 62], [176, 112], [160, 108], [166, 70]]),
+      tone: 5,
+      dot: [184, 70],
+      label: { x: 86, y: 44, anchor: 'end' },
+    },
+    {
+      id: 'adductor-longus',
+      d: smooth([[214, 34], [238, 44], [228, 90], [200, 160], [172, 232], [158, 234], [162, 190], [180, 130], [198, 76]]),
+      tone: 1,
+      dot: [176, 212],
+      label: { x: 86, y: 232, anchor: 'end' },
+    },
+    {
+      id: 'gracilis',
+      d: smooth([[240, 46], [256, 54], [252, 120], [242, 200], [228, 280], [212, 350], [202, 392], [190, 392], [196, 350], [208, 280], [222, 200], [232, 120]]),
+      tone: 2,
+      dot: [238, 176],
+      label: { x: 266, y: 168, anchor: 'start' },
+    },
+    {
+      id: 'adductor-brevis',
+      d: smooth([[196, 34], [228, 44], [214, 100], [184, 168], [166, 174], [168, 130], [180, 80]]),
+      tone: 4,
+      deep: true,
+      dot: [168, 156],
+      label: { x: 86, y: 140, anchor: 'end' },
+    },
+  ],
+  landmarks: [
+    { text: { en: 'Pubic bone', zh: '恥骨' }, x: 250, y: 2, anchor: 'middle' },
+    { text: { en: 'Midline', zh: '中線' }, x: 304, y: 108, anchor: 'start' },
+    { text: { en: 'Front of thigh', zh: '大腿前面' }, x: 86, y: 304, anchor: 'end', to: [128, 296] },
+    { text: { en: 'Inner knee', zh: '膝頭內側' }, x: 240, y: 404, anchor: 'start', to: [206, 384] },
+    { text: { en: 'Kneecap', zh: '膝蓋骨' }, x: 152, y: 454, anchor: 'middle', to: [152, 412] },
+  ],
+  innerSide: 'right',
+  arrowY: -78,
+  inset: { x: 16, y: 324, view: 'front', hl: 'inner', caption: { en: 'Right leg, inner side', zh: '右腳，內側' } },
+};
+
+// ---------- Outer thigh / other: the right thigh from the front and outer side ----------
+//
+//  - TFL: a short muscle at the front-outer hip, from the front of the hip bone's crest down into
+//    the top of the IT band.
+//  - IT band: fascia, not muscle (drawn pale): down the outer thigh to the outer top of the shin.
+//  - Sartorius: a long strap from the front point of the hip bone (ASIS), crossing the front of the
+//    thigh to the inner knee.
+// The buttock is grey behind the outer hip; the front of the thigh (quadriceps) is grey.
+
+const LAT_PELVIS = smooth([[-80, -60], [380, -60], [380, 52], [320, 70], [250, 84], [206, 46], [162, 4], [148, -12], [110, -12], [60, -12], [-80, -12]]);
+const LAT_BUTTOCK = smooth([[-70, -10], [30, -20], [80, 10], [94, 60], [86, 120], [50, 150], [-10, 150], [-70, 120]]);
+const LAT_QUADS = smooth([[110, 30], [150, 20], [170, 80], [190, 180], [200, 280], [196, 360], [150, 372], [128, 330], [118, 240], [110, 120]]);
+
+const LATERAL_THIGH: MuscleMap = {
+  group: 'lateral-thigh',
+  pick: { en: 'Tap a muscle or the IT band', zh: '撳一條肌肉或者髂脛束' },
+  note: {
+    en: 'Schematic view of the right thigh from the front and outer side, simplified and not to scale. The IT band is fascia, not muscle, and is drawn pale. The sartorius runs from the front point of the hip bone across the front of the thigh to the inner knee. Muscle borders are approximate.',
+    zh: '由前外側睇右大腿嘅示意圖，已簡化，比例僅供參考。髂脛束係筋膜，唔係肌肉，用淺色畫出。縫匠肌由盆骨前面突出嘅骨斜過大腿前面，去到膝頭內側。肌肉界線只係大概位置。',
+  },
+  viewBox: [-60, -96, 420, 580],
+  aria: {
+    en: 'Right thigh from the front and outer side: tensor fasciae latae, iliotibial band and sartorius',
+    zh: '由前外側睇右大腿：闊筋膜張肌、髂脛束同縫匠肌',
+  },
+  under: `
+    <path class="map-context map-context-far" d="${LAT_BUTTOCK}"/>
+    <path class="map-context" d="${SHIN}"/>
+    <path class="ham-thigh" d="${FRONT_THIGH}"/>
+    <path class="map-region" d="${LAT_QUADS}"/>
+    <path class="map-context" d="${LAT_PELVIS}"/>
+    <path class="map-crease" d="M-40 -40 Q60 -56 146 -22"/>`,
+  over: `
+    ${asis(150, -14)}
+    ${kneecap(176)}`,
+  muscles: [
+    {
+      id: 'it-band',
+      d: smooth([[86, 40], [104, 36], [106, 120], [112, 220], [120, 320], [130, 404], [116, 408], [104, 330], [94, 230], [88, 130]]),
+      tone: 'fascia',
+      dot: [104, 220],
+      label: { x: 70, y: 224, anchor: 'end' },
+    },
+    {
+      id: 'tfl',
+      d: smooth([[112, -8], [150, -10], [146, 22], [126, 66], [106, 96], [92, 92], [94, 50]]),
+      tone: 5,
+      dot: [118, 40],
+      label: { x: 70, y: 30, anchor: 'end' },
+    },
+    {
+      id: 'sartorius',
+      d: smooth([[142, -10], [158, -10], [170, 60], [192, 150], [214, 240], [230, 320], [236, 392], [222, 396], [214, 324], [198, 246], [176, 156], [156, 70]]),
+      tone: 4,
+      dot: [196, 180],
+      label: { x: 250, y: 170, anchor: 'start' },
+    },
+  ],
+  landmarks: [
+    { text: { en: 'Hip bone, front point', zh: '盆骨前面突出嘅骨' }, x: 176, y: -28, anchor: 'start', to: [158, -16] },
+    { text: { en: 'Buttock (behind)', zh: '臀部（後面）' }, x: 4, y: 132, anchor: 'middle' },
+    { text: { en: 'Front of thigh', zh: '大腿前面' }, x: 250, y: 280, anchor: 'start', to: [196, 290] },
+    { text: { en: 'Kneecap', zh: '膝蓋骨' }, x: 250, y: 398, anchor: 'start', to: [196, 392] },
+    { text: { en: 'Outer top of shin', zh: '小腿骨上端外側' }, x: 100, y: 476, anchor: 'middle', to: [122, 412] },
+  ],
+  innerSide: 'right',
+  arrowY: -78,
+  inset: { x: -4, y: 324, view: 'front', hl: 'outer', caption: { en: 'Right leg, front-outer view', zh: '右腳，由前外側睇' } },
+};
+
+const MAPS: MuscleMap[] = [HAMSTRINGS, QUADRICEPS, ADDUCTORS, LATERAL_THIGH];
 
 export const mapFor = (groupId: string): MuscleMap | undefined => MAPS.find((m) => m.group === groupId);
 

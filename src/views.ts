@@ -258,12 +258,22 @@ function pickedPanel(m: Muscle | undefined): string {
     ? `<p class="ham-location" lang="${here}">${esc(loc(m.location))}</p>
       <p class="ham-location ham-location-other" lang="${lang}">${esc(locOther(m.location))}</p>`
     : '';
-  const n = bucketTotal(stretchesForMuscle(m.id));
+  const fascia =
+    m.tissue === 'fascia'
+      ? `<p class="ham-location" lang="${here}">${esc(loc(FASCIA_NOTE))}</p>
+      <p class="ham-location ham-location-other" lang="${lang}">${esc(locOther(FASCIA_NOTE))}</p>`
+      : '';
+  // Not a stretch target (the IT band): explain and point to the muscle to stretch instead, like its own page.
+  const go = m.notStretchTarget
+    ? `<p class="ham-location">${t('notTargetText')}</p>
+      <a class="btn-primary ham-go" href="#/muscle/tfl">${t('notTargetGo')}${CHEVRON}</a>`
+    : `<a class="btn-primary ham-go" href="#/muscle/${m.id}">${t('hamSeeStretches', { n: bucketTotal(stretchesForMuscle(m.id)) })}${CHEVRON}</a>`;
   return `<div class="ham-panel" aria-live="polite" data-picked="${m.id}">
       <h3 class="ham-name" lang="${here}">${esc(loc(m.name))}</h3>
       <p class="ham-name-other" lang="${lang}">${esc(locOther(m.name))}</p>
       ${where}
-      <a class="btn-primary ham-go" href="#/muscle/${m.id}">${t('hamSeeStretches', { n })}${CHEVRON}</a>
+      ${fascia}
+      ${go}
     </div>`;
 }
 
@@ -272,17 +282,18 @@ function muscleMapBlock(group: MuscleGroup, map: MuscleMap): string {
   const list = musclesInGroup(group.id);
   const picked = list.find((m) => m.id === pickedMuscle);
   const keys = list
-    .map(
-      (m) =>
-        `<button class="ham-key" data-pick-muscle="${m.id}" data-m="${m.id}" aria-pressed="${m.id === picked?.id}"><span class="ham-swatch" aria-hidden="true"></span>${esc(loc(m.name).replace(/\s*[（(].*$/, ''))}</button>`,
-    )
+    .map((m) => {
+      const drawn = map.muscles.find((x) => x.id === m.id);
+      const deepTag = drawn?.deep ? `<span class="ham-deep-tag">${t('mapDeep')}</span>` : '';
+      return `<button class="ham-key" data-pick-muscle="${m.id}" data-m="${m.id}" data-tone="${drawn?.tone ?? ''}"${drawn?.deep ? ' data-deep="true"' : ''} aria-pressed="${m.id === picked?.id}"><span class="ham-swatch" aria-hidden="true"></span>${esc(loc(m.name).replace(/\s*[（(].*$/, ''))}${deepTag}</button>`;
+    })
     .join('');
   return `
-      <h2 class="panel-title">${t('hamPick')}</h2>
+      <h2 class="panel-title">${esc(loc(map.pick))}</h2>
       <div class="ham-figure">${muscleMapSvg(map, picked?.id)}</div>
       <div class="ham-keys">${keys}</div>
       ${pickedPanel(picked)}
-      <p class="ham-note">${t('hamNote')}</p>`;
+      <p class="ham-note">${esc(loc(map.note))}</p>`;
 }
 
 /** Group screen: pick a muscle, or just see every stretch for the whole group. */
