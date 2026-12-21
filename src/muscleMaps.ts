@@ -481,74 +481,80 @@ const ADDUCTORS: MuscleMap = {
   inset: { x: 16, y: 324, view: 'front', hl: 'inner', caption: { en: 'Right leg, inner side', zh: '右腳，內側' } },
 };
 
-// ---------- Outer thigh / other: the right thigh from the front and outer side ----------
+// ---------- Outer thigh / other: front of the right thigh ----------
 //
-//  - TFL: a short muscle at the front-outer hip, from the front of the hip bone's crest down into
+// Same front view as the quadriceps picker (viewer's left = outer side), with the quadriceps
+// drawn faintly in grey so the thigh is easy to read.
+//  - TFL: a short muscle at the front-outer hip, from the front point of the hip bone down into
 //    the top of the IT band.
-//  - IT band: fascia, not muscle (drawn pale): down the outer thigh to the outer top of the shin.
-//  - Sartorius: a long strap from the front point of the hip bone (ASIS), crossing the front of the
-//    thigh to the inner knee.
-// The buttock is grey behind the outer hip; the front of the thigh (quadriceps) is grey.
+//  - IT band: fascia, not muscle (drawn pale): down the outer edge of the thigh to the outer top
+//    of the shin.
+//  - Sartorius: a long strap from the front point of the hip bone (ASIS, outer top), running
+//    diagonally across the front of the thigh to the inner knee.
+// The pelvis is a plain outline: the right half, from the crest round to the front point of the
+// hip bone and along to the pubic bone at the midline.
 
-const LAT_PELVIS = smooth([[-80, -60], [380, -60], [380, 52], [320, 70], [250, 84], [206, 46], [162, 4], [148, -12], [110, -12], [60, -12], [-80, -12]]);
-const LAT_BUTTOCK = smooth([[-70, -10], [30, -20], [80, 10], [94, 60], [86, 120], [50, 150], [-10, 150], [-70, 120]]);
-const LAT_QUADS = smooth([[110, 30], [150, 20], [170, 80], [190, 180], [200, 280], [196, 360], [150, 372], [128, 330], [118, 240], [110, 120]]);
+const LAT_PELVIS = 'M300 -30 C240 -60 130 -64 68 -46 C48 -38 60 -20 100 -10 C116 -4 124 8 128 24 C170 46 230 52 268 58 L300 58';
 
 const LATERAL_THIGH: MuscleMap = {
   group: 'lateral-thigh',
   pick: { en: 'Tap a muscle or the IT band', zh: '撳一條肌肉或者髂脛束' },
   note: {
-    en: 'Schematic view of the right thigh from the front and outer side, simplified and not to scale. The IT band is fascia, not muscle, and is drawn pale. The sartorius runs from the front point of the hip bone across the front of the thigh to the inner knee. Muscle borders are approximate.',
-    zh: '由前外側睇右大腿嘅示意圖，已簡化，比例僅供參考。髂脛束係筋膜，唔係肌肉，用淺色畫出。縫匠肌由盆骨前面突出嘅骨斜過大腿前面，去到膝頭內側。肌肉界線只係大概位置。',
+    en: 'Schematic view of the front of the right thigh, simplified and not to scale. The quadriceps are drawn faintly in grey for context. The IT band is fascia, not muscle, and is drawn pale. The sartorius runs from the front point of the hip bone diagonally across the front of the thigh to the inner knee. Muscle borders are approximate.',
+    zh: '右大腿前面嘅示意圖，已簡化，比例僅供參考。股四頭肌用淺灰色畫出，方便定位。髂脛束係筋膜，唔係肌肉，用淺色畫出。縫匠肌由盆骨前面突出嘅骨斜過大腿前面，去到膝頭內側。肌肉界線只係大概位置。',
   },
   viewBox: [-60, -96, 420, 580],
   aria: {
-    en: 'Right thigh from the front and outer side: tensor fasciae latae, iliotibial band and sartorius',
-    zh: '由前外側睇右大腿：闊筋膜張肌、髂脛束同縫匠肌',
+    en: 'Front of the right thigh: tensor fasciae latae, iliotibial band and sartorius, with the quadriceps in grey',
+    zh: '右大腿前面：闊筋膜張肌、髂脛束同縫匠肌，股四頭肌用灰色畫出',
   },
   under: `
-    <path class="map-context map-context-far" d="${LAT_BUTTOCK}"/>
+    <path class="map-context map-context-far" d="${QUAD_OTHER_THIGH}"/>
     <path class="map-context" d="${SHIN}"/>
     <path class="ham-thigh" d="${FRONT_THIGH}"/>
-    <path class="map-region" d="${LAT_QUADS}"/>
-    <path class="map-context" d="${LAT_PELVIS}"/>
-    <path class="map-crease" d="M-40 -40 Q60 -56 146 -22"/>`,
+    ${QUADRICEPS.muscles
+      .filter((m) => !m.deep)
+      .map((m) => `<path class="map-region map-faint" d="${m.d}"/>`)
+      .join('')}
+    <path class="map-pelvis" d="${LAT_PELVIS}"/>
+    <line class="map-midline" x1="300" y1="-50" x2="300" y2="74"/>`,
   over: `
-    ${asis(150, -14)}
-    ${kneecap(176)}`,
+    ${asis(100, -10)}
+    ${kneecap(166)}`,
   muscles: [
     {
       id: 'it-band',
-      d: smooth([[86, 40], [104, 36], [106, 120], [112, 220], [120, 320], [130, 404], [116, 408], [104, 330], [94, 230], [88, 130]]),
+      d: smooth([[90, 40], [104, 40], [104, 120], [110, 200], [118, 280], [126, 350], [134, 404], [120, 408], [110, 350], [100, 280], [94, 200], [90, 120]]),
       tone: 'fascia',
-      dot: [104, 220],
-      label: { x: 70, y: 224, anchor: 'end' },
+      dot: [104, 236],
+      label: { x: 70, y: 240, anchor: 'end' },
     },
     {
       id: 'tfl',
-      d: smooth([[112, -8], [150, -10], [146, 22], [126, 66], [106, 96], [92, 92], [94, 50]]),
+      d: smooth([[88, -6], [112, -4], [118, 20], [110, 60], [100, 84], [90, 80], [84, 40]]),
       tone: 5,
-      dot: [118, 40],
-      label: { x: 70, y: 30, anchor: 'end' },
+      dot: [100, 44],
+      label: { x: 70, y: 40, anchor: 'end' },
     },
     {
       id: 'sartorius',
-      d: smooth([[142, -10], [158, -10], [170, 60], [192, 150], [214, 240], [230, 320], [236, 392], [222, 396], [214, 324], [198, 246], [176, 156], [156, 70]]),
+      d: smooth([[96, -12], [110, -10], [130, 40], [160, 120], [190, 200], [212, 280], [222, 340], [222, 392], [208, 394], [208, 344], [198, 286], [178, 206], [148, 128], [118, 50]]),
       tone: 4,
-      dot: [196, 180],
-      label: { x: 250, y: 170, anchor: 'start' },
+      dot: [176, 170],
+      label: { x: 250, y: 160, anchor: 'start' },
     },
   ],
   landmarks: [
-    { text: { en: 'Hip bone, front point', zh: '盆骨前面突出嘅骨' }, x: 176, y: -28, anchor: 'start', to: [158, -16] },
-    { text: { en: 'Buttock (behind)', zh: '臀部（後面）' }, x: 4, y: 132, anchor: 'middle' },
-    { text: { en: 'Front of thigh', zh: '大腿前面' }, x: 250, y: 280, anchor: 'start', to: [196, 290] },
-    { text: { en: 'Kneecap', zh: '膝蓋骨' }, x: 250, y: 398, anchor: 'start', to: [196, 392] },
-    { text: { en: 'Outer top of shin', zh: '小腿骨上端外側' }, x: 100, y: 476, anchor: 'middle', to: [122, 412] },
+    { text: { en: 'Hip bone, front point', zh: '盆骨前面突出嘅骨' }, x: 74, y: 0, anchor: 'end', to: [92, -8] },
+    { text: { en: 'Midline', zh: '中線' }, x: 304, y: 86, anchor: 'start' },
+    { text: { en: 'Quadriceps', zh: '股四頭肌' }, x: 250, y: 270, anchor: 'start', to: [172, 262] },
+    { text: { en: 'Kneecap', zh: '膝蓋骨' }, x: 250, y: 384, anchor: 'start', to: [186, 384] },
+    { text: { en: 'Inner knee', zh: '膝頭內側' }, x: 250, y: 430, anchor: 'start', to: [218, 400] },
+    { text: { en: 'Outer top of shin', zh: '小腿骨上端外側' }, x: 100, y: 476, anchor: 'middle', to: [124, 412] },
   ],
   innerSide: 'right',
   arrowY: -78,
-  inset: { x: -4, y: 324, view: 'front', hl: 'outer', caption: { en: 'Right leg, front-outer view', zh: '右腳，由前外側睇' } },
+  inset: { x: -4, y: 324, view: 'front', hl: 'outer', caption: { en: 'Right leg, front view', zh: '右腳，由前面睇' } },
 };
 
 const MAPS: MuscleMap[] = [HAMSTRINGS, QUADRICEPS, ADDUCTORS, LATERAL_THIGH];

@@ -1800,6 +1800,33 @@ svg {
   stroke-width: 4;
 }
 
+.map-faint {
+  opacity: 0.6;
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+/* Plain pelvis outline (outer thigh picker): no fill, so it doesn't read as a slab. */
+.map-pelvis {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* Outer thigh picker: a clear outline so the muscles stand out from the grey quadriceps. */
+.ham-map[data-map='lateral-thigh'] .ham-muscle {
+  stroke: var(--text);
+  stroke-opacity: 0.6;
+  stroke-width: 1.4;
+}
+
+.ham-map[data-map='lateral-thigh'] .ham-muscle[data-on='true'] {
+  stroke-opacity: 1;
+  stroke-width: 3;
+}
+
 .map-midline {
   stroke: var(--muted);
   stroke-width: 1.2;
