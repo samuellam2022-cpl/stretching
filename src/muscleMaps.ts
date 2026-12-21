@@ -1,8 +1,9 @@
 /**
- * Tap-to-pick muscle drawings for the thigh groups. Each drawing is a schematic, original
- * picture of one view of the RIGHT thigh. It shows the group's muscles as tappable shapes,
- * the neighbouring body parts in grey for context, inner/outer arrows, and a small
- * full-body figure in a corner showing which leg and which view it is.
+ * Tap-to-pick muscle drawings for the thigh and back groups. Each thigh drawing is a schematic,
+ * original picture of one view of the RIGHT thigh; each back drawing is the whole torso from
+ * behind, with both sides drawn because back muscles come in pairs. A drawing shows the group's
+ * muscles as tappable shapes, the neighbouring body parts in grey for context, side arrows, and
+ * a small full-body figure in a corner showing which part of the body and which view it is.
  *
  * All drawings are simplified and not to scale. Muscle borders are approximate.
  */
@@ -35,7 +36,7 @@ export interface MapMuscle {
   /** Where the label line ends, inside the muscle's visible area. */
   dot: P;
   /** Label position: x, y and which way the text runs from x. */
-  label: { x: number; y: number; anchor: 'start' | 'middle' | 'end' };
+  label: { x: number; y: number; anchor: 'start' | 'middle' | 'end'; wrap?: boolean };
   /** Colour on the drawing and its chip. 'fascia' is a pale, non-muscle fill (the IT band). */
   tone: 1 | 2 | 3 | 4 | 5 | 'fascia';
   /** Can't be seen from the surface: drawn as a dashed outline, picked from the chips under the drawing. */
@@ -54,6 +55,8 @@ interface Landmark {
 
 /** Which way the small full-body figure faces, and so which side of it the right leg is on. */
 type InsetView = 'back' | 'front';
+/** What the corner figure highlights: part of the right thigh, or a region of the back. */
+type InsetHighlight = 'center' | 'inner' | 'outer' | 'upper-back' | 'lats' | 'spinal' | 'lower-back';
 
 export interface MuscleMap {
   group: string;
@@ -73,10 +76,12 @@ export interface MuscleMap {
   landmarks: Landmark[];
   /** Which side of the picture is towards the body's midline. */
   innerSide: 'left' | 'right';
+  /** 'left-right': both sides of the body are drawn, so the arrows name the body's left and right instead. */
+  arrows?: 'inner-outer' | 'left-right';
   /** y of the inner/outer arrows; they run from the picture's centre out to its edges. */
   arrowY: number;
   /** Corner figure: where it sits, which way it faces, and which part of the right thigh is highlighted. */
-  inset: { x: number; y: number; view: InsetView; hl: 'center' | 'inner' | 'outer'; caption: Localized };
+  inset: { x: number; y: number; view: InsetView; hl: InsetHighlight; caption: Localized };
 }
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -93,7 +98,36 @@ const textLines = (s: string, x: number, y: number, anchor: string, cls: string,
   return parts.map((p, i) => `<text class="${cls}" x="${x}" y="${y + i * lineH}" text-anchor="${anchor}">${esc(p)}</text>`).join('');
 };
 
-/** Small full-body figure with the right thigh highlighted. (cx, top) is the top of the head. */
+/** "Rhomboid major / minor" → ["Rhomboid major /", "minor"]; "Erector spinae" → ["Erector", "spinae"]. */
+function labelLines(s: string, wrap?: boolean): string[] {
+  if (!wrap || !s.includes(' ')) return [s];
+  const slash = s.indexOf(' / ');
+  if (slash > 0) return [s.slice(0, slash + 2), s.slice(slash + 3)];
+  const mid = s.length / 2;
+  let best = -1;
+  for (let i = 0; i < s.length; i++) if (s[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+  return [s.slice(0, best), s.slice(best + 1)];
+}
+
+/** Highlight on the corner figure's torso for a back region. (x, y) is the top of the head. */
+function backHighlight(hl: InsetHighlight, x: number, y: number): string {
+  const seg = (x1: number, y1: number, x2: number, y2: number, w: number) =>
+    `<line class="map-inset-hl" style="stroke-width:${w}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  switch (hl) {
+    case 'upper-back':
+      return seg(x - 6, y + 27, x + 6, y + 27, 11);
+    case 'lats':
+      return seg(x - 8, y + 31, x - 7, y + 49, 6) + seg(x + 8, y + 31, x + 7, y + 49, 6);
+    case 'spinal':
+      return seg(x, y + 20, x, y + 57, 5);
+    case 'lower-back':
+      return seg(x - 6, y + 50, x + 6, y + 50, 9);
+    default:
+      return '';
+  }
+}
+
+/** Small full-body figure with the right thigh, or a region of the back, highlighted. (cx, top) is the top of the head. */
 function insetFigure(map: MuscleMap): string {
   const { x, y, view, hl, caption } = map.inset;
   // From behind, the person's right is the viewer's right; from the front it is the viewer's left.
@@ -117,12 +151,16 @@ function insetFigure(map: MuscleMap): string {
       <line x1="${x + 11}" y1="${y + 22}" x2="${x + 20}" y2="${y + 60}"/>
       ${leg(false)}${leg(true)}
     </g>
-    <line class="map-inset-hl${hl === 'center' ? '' : ' map-inset-hl-edge'}" x1="${rx}" y1="${hip + 3}" x2="${rx + dx}" y2="${knee}"/>
+    ${
+      hl === 'center' || hl === 'inner' || hl === 'outer'
+        ? `<line class="map-inset-hl${hl === 'center' ? '' : ' map-inset-hl-edge'}" x1="${rx}" y1="${hip + 3}" x2="${rx + dx}" y2="${knee}"/>`
+        : backHighlight(hl, x, y)
+    }
     ${textLines(loc(caption), x, foot + 20, 'middle', 'map-inset-caption')}
   </g>`;
 }
 
-/** Inner and outer arrows, from near the picture's centre out to its edges. */
+/** Inner and outer (or left and right) arrows, from near the picture's centre out to its edges. */
 function sideArrows(map: MuscleMap): string {
   const [vx, , vw] = map.viewBox;
   const y = map.arrowY;
@@ -137,8 +175,10 @@ function sideArrows(map: MuscleMap): string {
   };
   const inner = t('mapInner');
   const outer = t('mapOuter');
-  const leftLabel = map.innerSide === 'left' ? inner : outer;
-  const rightLabel = map.innerSide === 'left' ? outer : inner;
+  // Back views are seen from behind, so the body's left is the viewer's left.
+  const leftRight = map.arrows === 'left-right';
+  const leftLabel = leftRight ? t('mapLeft') : map.innerSide === 'left' ? inner : outer;
+  const rightLabel = leftRight ? t('mapRight') : map.innerSide === 'left' ? outer : inner;
   return `<g class="map-arrows" aria-hidden="true">
     ${arrow(mid - 30, left, leftLabel)}
     ${arrow(mid + 30, right, rightLabel)}
@@ -166,11 +206,17 @@ export function muscleMapSvg(map: MuscleMap, selected?: string): string {
     .map((m) => {
       const lineFrom: P =
         m.label.anchor === 'middle' ? [m.label.x, m.label.y + 5] : [m.label.anchor === 'end' ? m.label.x + 4 : m.label.x - 4, m.label.y - 4];
+      const lines = labelLines(shortName(m.id), m.label.wrap);
+      const text = lines
+        .map((s, i) => `<text x="${m.label.x}" y="${m.label.y + i * 13}" text-anchor="${m.label.anchor}">${esc(s)}</text>`)
+        .join('');
       return `<g class="ham-label" aria-hidden="true">
       <line x1="${lineFrom[0]}" y1="${lineFrom[1]}" x2="${m.dot[0]}" y2="${m.dot[1]}"/>
       <circle cx="${m.dot[0]}" cy="${m.dot[1]}" r="3"/>
-      <text x="${m.label.x}" y="${m.label.y}" text-anchor="${m.label.anchor}">${esc(shortName(m.id))}</text>${
-        m.deep ? `<text class="map-deep-tag" x="${m.label.x}" y="${m.label.y + 12}" text-anchor="${m.label.anchor}">${esc(t('mapDeep'))}</text>` : ''
+      ${text}${
+        m.deep
+          ? `<text class="map-deep-tag" x="${m.label.x}" y="${m.label.y + lines.length * 13 - 1}" text-anchor="${m.label.anchor}">${esc(t('mapDeep'))}</text>`
+          : ''
       }
     </g>`;
     })
@@ -557,7 +603,265 @@ const LATERAL_THIGH: MuscleMap = {
   inset: { x: -4, y: 324, view: 'front', hl: 'outer', caption: { en: 'Right leg, front view', zh: '右腳，由前面睇' } },
 };
 
-const MAPS: MuscleMap[] = [HAMSTRINGS, QUADRICEPS, ADDUCTORS, LATERAL_THIGH];
+// ---------- Back groups: the whole torso from behind ----------
+//
+// Seen from behind, so the viewer's left is the person's LEFT. Back muscles come in pairs: each
+// is drawn on both sides as one shape (one tap picks, and highlights, both). The midline (spine)
+// is x = 160; the left half is drawn and mirrored. Rough spine levels used for the shapes:
+// base of the neck (C7) y ≈ -50, top of the shoulder blades y ≈ -14, their lower tips y ≈ 110,
+// last rib y ≈ 226, top of the pelvis y ≈ 285, sacrum y ≈ 300-360, buttocks y ≈ 320-440.
+
+const BACK_MID = 160;
+const mirror = (pts: P[]): P[] => pts.map(([x, y]): P => [2 * BACK_MID - x, y]).reverse();
+/** One closed shape on the left of the spine and its mirror image on the right, as one path. */
+const pair = (pts: P[]): string => `${smooth(pts)} ${smooth(mirror(pts))}`;
+/** An open line on the left and its mirror image on the right. */
+const pairLine = (d: (sx: (x: number) => number) => string): string => `${d((x) => x)} ${d((x) => 2 * BACK_MID - x)}`;
+
+const TORSO_LEFT: P[] = [
+  [140, -54], [110, -42], [74, -31], [48, -21], [32, -2], [32, 30], [44, 60], [54, 110],
+  [64, 170], [74, 226], [72, 262], [70, 296], [70, 312], [110, 330],
+];
+const TORSO = smooth([...TORSO_LEFT, ...mirror(TORSO_LEFT)]);
+const NECK = smooth([[134, -124], [186, -124], [190, -44], [130, -44]]);
+/** Upper trapezius (a neck muscle here): the grey slope from the neck to the shoulder. */
+const UPPER_TRAP = pair([[160, -124], [160, -46], [118, -36], [80, -26], [54, -17], [50, -21], [76, -31], [110, -42], [132, -58], [140, -124]]);
+/** Tops of the upper arms, hanging down past the shoulders, cut off below the armpit. */
+const ARMS = pair([[50, -22], [28, -14], [14, 10], [10, 60], [14, 100], [38, 100], [44, 60], [40, 20]]);
+const BUTTOCKS = pair([[158, 312], [158, 432], [124, 446], [88, 432], [64, 398], [60, 350], [64, 316], [108, 302]]);
+const MIDDLE_TRAP: P[] = [[160, -46], [160, 40], [132, 28], [104, 12], [74, 2], [50, -6], [52, -17], [80, -26], [118, -36]];
+const LOWER_TRAP: P[] = [[160, 36], [160, 208], [152, 198], [138, 150], [122, 90], [110, 38], [102, 10], [132, 24]];
+const LATS: P[] = [
+  [160, 108], [160, 200], [140, 224], [112, 252], [92, 278], [74, 282], [68, 250], [62, 190],
+  [52, 120], [44, 72], [40, 46], [54, 38], [78, 62], [108, 86], [136, 100],
+];
+const ERECTOR: P[] = [[154, -54], [146, -48], [138, 0], [130, 80], [122, 160], [116, 220], [114, 270], [120, 310], [136, 336], [154, 340]];
+
+/** Shoulder blades: outline (inner edge, lower tip, outer edge, top) and the bony ridge across it. */
+const SCAPULA: P[] = [[118, -10], [117, 40], [110, 104], [98, 88], [78, 52], [62, 18], [56, 0], [86, -6]];
+const SCAPULAE = `${pair(SCAPULA)} ${pairLine((sx) => `M${sx(114)} 6 Q${sx(80)} -2 ${sx(52)} -10`)}`;
+/** Lower ribs, curving out and down from beside the spine; the last one is short. */
+const RIBS = pairLine((sx) =>
+  [120, 146, 172, 198]
+    .map((y, i) => (i < 3 ? `M${sx(140)} ${y} Q${sx(96)} ${y + 4} ${sx(62)} ${y + 40}` : `M${sx(140)} ${y} Q${sx(112)} ${y + 6} ${sx(92)} ${y + 28}`))
+    .join(' '),
+);
+/** Top of the pelvis (iliac crest) on each side, and the sacrum between them. */
+const PELVIS = `${pairLine((sx) => `M${sx(138)} 304 Q${sx(110)} 268 ${sx(70)} 304`)} M138 304 Q160 300 182 304 L160 362 Z`;
+/** The spine: a dashed midline and the bumps of the vertebrae. */
+const SPINE = `<line class="map-midline" x1="${BACK_MID}" y1="-124" x2="${BACK_MID}" y2="300"/>${Array.from(
+  { length: 17 },
+  (_, i) => `<circle class="map-bone" cx="${BACK_MID}" cy="${-48 + i * 20.5}" r="3.2"/>`,
+).join('')}`;
+
+interface BackParts {
+  /** Extra grey context under the muscles (after the torso). */
+  under?: string;
+  /** Extra context over the muscles (before the outlines). */
+  over?: string;
+  /** Draw the ribs over the muscles (they're hidden under the lats otherwise). */
+  ribsOver?: boolean;
+}
+const ribs = `<path class="map-rib" d="${RIBS}"/>`;
+const backUnder = (p: BackParts): string => `
+    <path class="map-context" d="${NECK}"/>
+    <path class="map-context" d="${ARMS}"/>
+    <path class="ham-thigh" d="${TORSO}"/>
+    <path class="map-context" d="${BUTTOCKS}"/>
+    <path class="map-crease" d="M160 330 L160 438"/>
+    <path class="map-region" d="${UPPER_TRAP}"/>
+    ${p.ribsOver ? '' : ribs}
+    ${SPINE}
+    ${p.under ?? ''}`;
+const backOver = (p: BackParts): string => `
+    ${p.over ?? ''}
+    ${p.ribsOver ? ribs : ''}
+    <path class="map-pelvis" d="${SCAPULAE}"/>
+    <path class="map-pelvis" d="${PELVIS}"/>`;
+
+type LandmarkKey = 'neck' | 'blade' | 'spine' | 'ribs' | 'pelvis' | 'buttocks' | 'armpit';
+const BACK_LANDMARK_TEXT: Record<LandmarkKey, Localized> = {
+  neck: { en: 'Neck', zh: '頸' },
+  blade: { en: 'Shoulder blade', zh: '肩胛骨' },
+  spine: { en: 'Spine', zh: '脊骨' },
+  ribs: { en: 'Ribs', zh: '肋骨' },
+  pelvis: { en: 'Top of pelvis', zh: '盆骨頂' },
+  buttocks: { en: 'Buttocks', zh: '臀部' },
+  armpit: { en: 'Armpit', zh: '腋下' },
+};
+const lm = (k: LandmarkKey, x: number, y: number, anchor: Landmark['anchor'], to?: P): Landmark => ({ text: BACK_LANDMARK_TEXT[k], x, y, anchor, to });
+/** The landmarks every back view shows, in places that stay clear of the labels. */
+const BACK_LANDMARKS: Landmark[] = [
+  lm('neck', 206, -84, 'start', [188, -84]),
+  lm('blade', 300, 66, 'start', [258, 40]),
+  lm('ribs', 300, 216, 'start', [252, 214]),
+  lm('pelvis', 300, 296, 'start', [250, 290]),
+  lm('buttocks', 220, 470, 'middle', [220, 436]),
+];
+const spineLm = (y: number): Landmark => lm('spine', 108, y, 'end', [158, y - 4]);
+
+const BACK_VIEWBOX: [number, number, number, number] = [-90, -114, 500, 604];
+const backInset = (hl: InsetHighlight, caption: Localized): MuscleMap['inset'] => ({ x: -38, y: 318, view: 'back', hl, caption });
+
+// ---------- Upper back ----------
+//  - Middle trapezius: a band from the spine (base of the neck to mid upper back) out to the top
+//    of the shoulder.
+//  - Lower trapezius: a triangle from the spine (mid to lower upper back) up to the inner end of
+//    the shoulder-blade ridge.
+//  - Rhomboids: deep under the trapezius, from the spine down and out to the inner edge of the
+//    shoulder blade. Dashed.
+
+const UPPER_BACK: MuscleMap = {
+  group: 'upper-back',
+  pick: { en: 'Tap an upper back muscle', zh: '撳一條上背肌肉' },
+  note: {
+    en: 'Schematic view of the back, simplified and not to scale. Each muscle is drawn on both sides of the spine; tapping either side picks it. The rhomboids lie deep under the trapezius and are shown as a dashed outline: pick them from the names below the drawing. The upper trapezius (grey) belongs with the neck. Muscle borders are approximate.',
+    zh: '背部示意圖，已簡化，比例僅供參考。每條肌肉喺脊骨兩邊都有畫，撳邊一邊都得。菱形肌喺斜方肌下面，位置較深，用虛線畫出：喺圖下面嘅名度揀。上斜方肌（灰色）屬於頸部。肌肉界線只係大概位置。',
+  },
+  viewBox: BACK_VIEWBOX,
+  aria: {
+    en: 'The back from behind, both sides: middle and lower trapezius, with the rhomboids deep underneath, between the neck and the shoulder blades',
+    zh: '由後面睇背部，左右兩邊：中斜方肌同下斜方肌，下面深層有菱形肌，位置喺頸同肩胛骨之間',
+  },
+  under: backUnder({}),
+  over: backOver({}),
+  muscles: [
+    { id: 'lower-trapezius', d: pair(LOWER_TRAP), tone: 2, dot: [184, 150], label: { x: 300, y: 140, anchor: 'start', wrap: true } },
+    { id: 'middle-trapezius', d: pair(MIDDLE_TRAP), tone: 1, dot: [82, -12], label: { x: 20, y: -58, anchor: 'end', wrap: true } },
+    {
+      id: 'rhomboids',
+      d: pair([[160, -40], [160, 66], [150, 80], [116, 106], [110, 96], [112, 40], [116, -10], [132, -26]]),
+      tone: 3,
+      deep: true,
+      dot: [128, 50],
+      label: { x: 20, y: 60, anchor: 'end', wrap: true },
+    },
+  ],
+  landmarks: [...BACK_LANDMARKS, spineLm(250)],
+  innerSide: 'left',
+  arrows: 'left-right',
+  arrowY: -94,
+  inset: backInset('upper-back', { en: 'Upper back, back view', zh: '上背，由後面睇' }),
+};
+
+// ---------- Lats ----------
+//  - Latissimus dorsi: a broad fan from the mid and lower spine and the top of the pelvis (through
+//    the thoracolumbar fascia) up and out to the armpit. Its top edge runs over the lower tip of
+//    the shoulder blade, and the lower trapezius overlaps its top inner corner (drawn faintly).
+
+const LATS_MAP: MuscleMap = {
+  group: 'lats',
+  pick: { en: 'Tap the lats', zh: '撳闊背肌' },
+  note: {
+    en: 'Schematic view of the back, simplified and not to scale. The latissimus dorsi is drawn on both sides; tapping either side picks it. The trapezius is drawn faintly where it overlaps the top of the lats. Muscle borders are approximate.',
+    zh: '背部示意圖，已簡化，比例僅供參考。背闊肌喺兩邊都有畫，撳邊一邊都得。斜方肌蓋住背闊肌頂部嘅位置用淡色畫出。肌肉界線只係大概位置。',
+  },
+  viewBox: BACK_VIEWBOX,
+  aria: {
+    en: 'The back from behind, both sides: the latissimus dorsi, from the lower spine and the top of the pelvis up to the armpit',
+    zh: '由後面睇背部，左右兩邊：背闊肌，由下背脊骨同盆骨頂去到腋下',
+  },
+  under: backUnder({ ribsOver: true }),
+  over: backOver({ ribsOver: true, over: `<path class="map-region map-faint" d="${pair(MIDDLE_TRAP)} ${pair(LOWER_TRAP)}"/>` }),
+  muscles: [{ id: 'latissimus-dorsi', d: pair(LATS), tone: 1, dot: [82, 180], label: { x: 20, y: 150, anchor: 'end', wrap: true } }],
+  landmarks: [...BACK_LANDMARKS, spineLm(262), lm('armpit', 20, 30, 'end', [40, 46])],
+  innerSide: 'left',
+  arrows: 'left-right',
+  arrowY: -94,
+  inset: backInset('lats', { en: 'Lats, back view', zh: '闊背，由後面睇' }),
+};
+
+// ---------- Spinal muscles ----------
+//  - Erector spinae: two long columns either side of the spine, from the back of the pelvis and
+//    the sacrum up to the neck; thickest in the low back.
+//  - Multifidus: deep, right against the spine under the erector spinae; thickest low down. Dashed.
+// The trapezius, lats and thoracolumbar fascia that cover them are left out.
+
+const SPINAL: MuscleMap = {
+  group: 'spinal',
+  pick: { en: 'Tap a spinal muscle', zh: '撳一條脊柱肌肉' },
+  note: {
+    en: 'Schematic view of the back, simplified and not to scale. The trapezius, lats and thoracolumbar fascia that cover these muscles are left out. Each muscle is drawn on both sides of the spine. The multifidus lies deep, right against the spine, and is shown as a dashed outline: pick it from the names below the drawing. Muscle borders are approximate.',
+    zh: '背部示意圖，已簡化，比例僅供參考。蓋住呢啲肌肉嘅斜方肌、背闊肌同胸腰筋膜冇畫出。每條肌肉喺脊骨兩邊都有畫。多裂肌貼住脊骨，位置較深，用虛線畫出：喺圖下面嘅名度揀。肌肉界線只係大概位置。',
+  },
+  viewBox: BACK_VIEWBOX,
+  aria: {
+    en: 'The back from behind, both sides: the erector spinae beside the spine from the pelvis to the neck, with the multifidus deep against the spine',
+    zh: '由後面睇背部，左右兩邊：豎脊肌喺脊骨兩旁由盆骨去到頸，多裂肌喺深層貼住脊骨',
+  },
+  under: backUnder({}),
+  over: backOver({}),
+  muscles: [
+    { id: 'erector-spinae', d: pair(ERECTOR), tone: 1, dot: [128, 120], label: { x: 20, y: 110, anchor: 'end', wrap: true } },
+    {
+      id: 'multifidus',
+      d: pair([[157, -30], [151, 40], [148, 140], [144, 220], [138, 280], [140, 320], [157, 340]]),
+      tone: 2,
+      deep: true,
+      dot: [176, 250],
+      label: { x: 300, y: 250, anchor: 'start' },
+    },
+  ],
+  landmarks: BACK_LANDMARKS.filter((l) => l.text !== BACK_LANDMARK_TEXT.pelvis).concat([
+    lm('pelvis', 300, 300, 'start', [250, 292]),
+    lm('spine', 206, -46, 'start', [163, -46]),
+  ]),
+  innerSide: 'left',
+  arrows: 'left-right',
+  arrowY: -94,
+  inset: backInset('spinal', { en: 'Spine, back view', zh: '脊柱，由後面睇' }),
+};
+
+// ---------- Lower back ----------
+//  - Thoracolumbar fascia: a sheet of fascia, not muscle (drawn pale, like the IT band), a diamond
+//    over the low back and sacrum. The lats (faint) blend into its upper outer edges.
+//  - Quadratus lumborum: deep, between the lowest rib and the top of the pelvis, beside the spine
+//    muscles and under the fascia. Dashed.
+
+const LOWER_BACK: MuscleMap = {
+  group: 'lower-back',
+  pick: { en: 'Tap a muscle or the fascia', zh: '撳一條肌肉或者筋膜' },
+  note: {
+    en: 'Schematic view of the back, simplified and not to scale. The thoracolumbar fascia is fascia, not muscle, and is drawn pale. The lats are drawn faintly where they join it. The quadratus lumborum lies deep on both sides, between the lowest rib and the top of the pelvis, and is shown as a dashed outline: pick it from the names below the drawing. Borders are approximate.',
+    zh: '背部示意圖，已簡化，比例僅供參考。胸腰筋膜係筋膜，唔係肌肉，用淺色畫出。背闊肌連住筋膜嘅位置用淡色畫出。腰方肌喺兩邊深層，喺最低嗰條肋骨同盆骨頂之間，用虛線畫出：喺圖下面嘅名度揀。界線只係大概位置。',
+  },
+  viewBox: BACK_VIEWBOX,
+  aria: {
+    en: 'The low back from behind: the thoracolumbar fascia over the low back, with the quadratus lumborum deep on both sides between the lowest rib and the pelvis',
+    zh: '由後面睇下背：胸腰筋膜蓋住下背，兩邊深層有腰方肌，喺最低嗰條肋骨同盆骨之間',
+  },
+  under: backUnder({ under: `<path class="map-region map-faint" d="${pair(LATS)}"/>` }),
+  over: backOver({}),
+  muscles: [
+    {
+      id: 'thoracolumbar-fascia',
+      d: smooth([[160, 160], [196, 204], [240, 254], [234, 280], [190, 328], [160, 362], [130, 328], [86, 280], [80, 254], [124, 204]]),
+      tone: 'fascia',
+      dot: [190, 300],
+      label: { x: 300, y: 330, anchor: 'start', wrap: true },
+    },
+    {
+      id: 'quadratus-lumborum',
+      d: pair([[128, 222], [102, 226], [88, 240], [86, 270], [92, 290], [120, 290], [132, 268], [134, 240]]),
+      tone: 1,
+      deep: true,
+      dot: [98, 256],
+      label: { x: 20, y: 236, anchor: 'end', wrap: true },
+    },
+  ],
+  landmarks: [
+    ...BACK_LANDMARKS.filter((l) => l.text !== BACK_LANDMARK_TEXT.pelvis && l.text !== BACK_LANDMARK_TEXT.ribs),
+    lm('ribs', 300, 190, 'start', [256, 206]),
+    lm('pelvis', 300, 262, 'start', [252, 292]),
+    lm('spine', 108, 130, 'end', [158, 126]),
+  ],
+  innerSide: 'left',
+  arrows: 'left-right',
+  arrowY: -94,
+  inset: backInset('lower-back', { en: 'Lower back, back view', zh: '下背，由後面睇' }),
+};
+
+const MAPS: MuscleMap[] = [HAMSTRINGS, QUADRICEPS, ADDUCTORS, LATERAL_THIGH, UPPER_BACK, LATS_MAP, SPINAL, LOWER_BACK];
 
 export const mapFor = (groupId: string): MuscleMap | undefined => MAPS.find((m) => m.group === groupId);
 

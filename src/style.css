@@ -1806,6 +1806,16 @@ svg {
   stroke-width: 1;
 }
 
+/* Back pickers: faint lower ribs, under or over the muscles. */
+.map-rib {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
 /* Plain pelvis outline (outer thigh picker): no fill, so it doesn't read as a slab. */
 .map-pelvis {
   fill: none;

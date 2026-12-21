@@ -59,6 +59,8 @@ const STRINGS = {
   groupMuscles: { en: 'Pick a muscle', zh: '揀肌肉' },
   mapInner: { en: 'Inner (toward midline)', zh: '內側（向身體中線）' },
   mapOuter: { en: 'Outer', zh: '外側' },
+  mapLeft: { en: 'Left side', zh: '左邊' },
+  mapRight: { en: 'Right side', zh: '右邊' },
   hamHint: { en: 'Tap a muscle on the picture, or a name below it, to see its name and where it is.', zh: '撳圖上嘅肌肉或者下面嘅名，睇佢嘅名同位置。' },
   hamSeeStretches: { en: 'Stretches for this muscle ({n})', zh: '拉呢條肌肉嘅動作（{n}）' },
   mapDeep: { en: 'deep', zh: '深層' },
