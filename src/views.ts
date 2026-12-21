@@ -20,7 +20,7 @@ import { favouriteIds, isFavourite } from './favourites';
 import { demoGifFor } from './demoGifs';
 import { usesAnatomy } from './figure/scene';
 import { sceneFor } from './figure/scenes';
-import { HAMSTRING_IDS, hamstringMapSvg } from './hamstringMap';
+import { MAP_MUSCLE_IDS, mapFor, muscleMapSvg, type MuscleMap } from './muscleMaps';
 import { getLang, loc, locOther, t } from './i18n';
 import { RING_LENGTH, segmentLabel, segmentsOf } from './timer';
 import type { Localized, MapView, Muscle, MuscleGroup, Stretch, StretchType } from './types';
@@ -238,15 +238,12 @@ function listHead(crumb: string, name: Localized, location?: Localized, tissue?:
       </div>`;
 }
 
-// ---------- Hamstrings pilot: pick a muscle on a drawing instead of from a list ----------
-
-/** Groups that use the picture instead of the muscle list (pilot: hamstrings only). */
-const hasMuscleMap = (groupId: string): boolean => groupId === 'hamstrings';
+// ---------- Thigh groups: pick a muscle on a drawing instead of from a list ----------
 
 /** Muscle chosen on the picture. Lives only while the group screen is open. */
 let pickedMuscle: string | undefined;
 export const pickMuscle = (id: string): void => {
-  if (HAMSTRING_IDS.includes(id)) pickedMuscle = id;
+  if (MAP_MUSCLE_IDS.includes(id)) pickedMuscle = id;
 };
 export const clearPickedMuscle = (): void => {
   pickedMuscle = undefined;
@@ -261,31 +258,42 @@ function pickedPanel(m: Muscle | undefined): string {
     ? `<p class="ham-location" lang="${here}">${esc(loc(m.location))}</p>
       <p class="ham-location ham-location-other" lang="${lang}">${esc(locOther(m.location))}</p>`
     : '';
-  const n = bucketTotal(stretchesForMuscle(m.id));
+  const fascia =
+    m.tissue === 'fascia'
+      ? `<p class="ham-location" lang="${here}">${esc(loc(FASCIA_NOTE))}</p>
+      <p class="ham-location ham-location-other" lang="${lang}">${esc(locOther(FASCIA_NOTE))}</p>`
+      : '';
+  // Not a stretch target (the IT band): explain and point to the muscle to stretch instead, like its own page.
+  const go = m.notStretchTarget
+    ? `<p class="ham-location">${t('notTargetText')}</p>
+      <a class="btn-primary ham-go" href="#/muscle/tfl">${t('notTargetGo')}${CHEVRON}</a>`
+    : `<a class="btn-primary ham-go" href="#/muscle/${m.id}">${t('hamSeeStretches', { n: bucketTotal(stretchesForMuscle(m.id)) })}${CHEVRON}</a>`;
   return `<div class="ham-panel" aria-live="polite" data-picked="${m.id}">
       <h3 class="ham-name" lang="${here}">${esc(loc(m.name))}</h3>
       <p class="ham-name-other" lang="${lang}">${esc(locOther(m.name))}</p>
       ${where}
-      <a class="btn-primary ham-go" href="#/muscle/${m.id}">${t('hamSeeStretches', { n })}${CHEVRON}</a>
+      ${fascia}
+      ${go}
     </div>`;
 }
 
 /** The drawing, a colour key (also tappable) and the panel for the chosen muscle. */
-function muscleMapBlock(group: MuscleGroup): string {
+function muscleMapBlock(group: MuscleGroup, map: MuscleMap): string {
   const list = musclesInGroup(group.id);
   const picked = list.find((m) => m.id === pickedMuscle);
   const keys = list
-    .map(
-      (m) =>
-        `<button class="ham-key" data-pick-muscle="${m.id}" data-m="${m.id}" aria-pressed="${m.id === picked?.id}"><span class="ham-swatch" aria-hidden="true"></span>${esc(loc(m.name).replace(/\s*[（(].*$/, ''))}</button>`,
-    )
+    .map((m) => {
+      const drawn = map.muscles.find((x) => x.id === m.id);
+      const deepTag = drawn?.deep ? `<span class="ham-deep-tag">${t('mapDeep')}</span>` : '';
+      return `<button class="ham-key" data-pick-muscle="${m.id}" data-m="${m.id}" data-tone="${drawn?.tone ?? ''}"${drawn?.deep ? ' data-deep="true"' : ''} aria-pressed="${m.id === picked?.id}"><span class="ham-swatch" aria-hidden="true"></span>${esc(loc(m.name).replace(/\s*[（(].*$/, ''))}${deepTag}</button>`;
+    })
     .join('');
   return `
-      <h2 class="panel-title">${t('hamPick')}</h2>
-      <div class="ham-figure">${hamstringMapSvg(picked?.id)}</div>
+      <h2 class="panel-title">${esc(loc(map.pick))}</h2>
+      <div class="ham-figure">${muscleMapSvg(map, picked?.id)}</div>
       <div class="ham-keys">${keys}</div>
       ${pickedPanel(picked)}
-      <p class="ham-note">${t('hamNote')}</p>`;
+      <p class="ham-note">${esc(loc(map.note))}</p>`;
 }
 
 /** Group screen: pick a muscle, or just see every stretch for the whole group. */
@@ -295,6 +303,7 @@ export function groupView(id: string, filter: Filter): View | null {
   const region = getRegion(g.region);
   const gs = groupStretches(g.id);
   const all = uniqueCount([gs.primary, gs.secondary]);
+  const map = mapFor(g.id);
   return {
     title: loc(g.name),
     parent: regionRoute(g.region),
@@ -302,8 +311,8 @@ export function groupView(id: string, filter: Filter): View | null {
     html: `
       ${listHead(region ? loc(region.name) : '', g.name)}
       ${
-        hasMuscleMap(g.id)
-          ? muscleMapBlock(g)
+        map
+          ? muscleMapBlock(g, map)
           : `<h2 class="panel-title">${t('groupMuscles')}</h2>
       <ul class="cards">${musclesInGroup(g.id).map(muscleCard).join('')}</ul>`
       }
