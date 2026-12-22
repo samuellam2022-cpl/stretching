@@ -1,7 +1,7 @@
 /**
  * A whole figure in simple 3D, for stretches that the flat side view can't show (inner and
- * outer thigh: legs opening sideways, leaning sideways). Any pose can be seen from any
- * camera direction.
+ * outer thigh: legs opening sideways, leaning sideways; the back, which needs a view from
+ * behind). Any pose can be seen from any camera direction.
  *
  * World axes, in the figure's units (≈ cm): x = right in the picture, y = away from the
  * camera, z = up from the floor. The camera can turn (yaw: + = moves round to the left of the
@@ -45,6 +45,14 @@ export interface Pose3 {
   up: V3;
   front: V3;
   chestUp?: V3;
+  /** Which way the chest faces, when it is turned from the pelvis (a twist); default: as `front`. */
+  chestFront?: V3;
+  /**
+   * Shoulder blades, [right, left]: how far each slides forward round the ribs (protraction,
+   * 0–1) and up (elevation, 0–1). They also turn upward on their own as the arm is raised.
+   */
+  protract?: [number, number];
+  elevate?: [number, number];
   /** Direction of the neck and head; default: in line with the chest. */
   neck?: V3;
   face?: V3;
@@ -80,6 +88,11 @@ export interface Scene3 {
   marks?: Record<string, Side>;
   /** Legs whose target muscles are highlighted (default both). */
   legs?: Side[];
+  /**
+   * One-sided stretch: only this side's trunk and arm muscles are targets; the other side's are
+   * drawn plain. Default: the one leg in `legs`, if there is one.
+   */
+  targetSide?: Side;
 }
 
 /** Joints of a posed body. */
@@ -100,6 +113,8 @@ export interface Body {
   elbow: Record<Side, V3>;
   wrist: Record<Side, V3>;
   hand: Record<Side, V3>;
+  /** Shoulder-blade protraction and elevation (0–1). */
+  scap: Record<Side, { p: number; e: number }>;
 }
 
 const LEN = { spine: 52, thigh: 43, shin: 41, upper: 30, fore: 26, hand: 8, foot: 14 };
@@ -141,6 +156,7 @@ export function solve(p: Pose3): Body {
   const front = square(p.front, up);
   const left = cross(up, front);
   const chestUp = unit(p.chestUp ?? up);
+  const chestFront = p.chestFront ? unit(p.chestFront) : front;
   // The spine curves evenly from the pelvis' direction to the chest's.
   const N = 12;
   const pts: V3[] = [p.pelvis];
@@ -148,9 +164,11 @@ export function solve(p: Pose3): Body {
   const trunk = (s: number) => {
     const x = Math.max(0, Math.min(1, s)) * N;
     const i = Math.min(N - 1, Math.floor(x));
-    const d = unit(mix(up, chestUp, Math.min(1, s / 0.75 < 0 ? 0 : s / 0.75)));
+    const wgt = Math.min(1, s / 0.75 < 0 ? 0 : s / 0.75);
+    const d = unit(mix(up, chestUp, wgt));
     const c = s < 0 ? add(p.pelvis, up, s * LEN.spine) : mix(pts[i], pts[i + 1], x - i);
-    const f = square(front, d);
+    // The chest can be turned from the pelvis; the twist is spread evenly up the spine.
+    const f = square(mix(front, chestFront, wgt), d);
     return { c, up: d, front: f, left: cross(d, f) };
   };
   const top = trunk(1);
@@ -161,7 +179,12 @@ export function solve(p: Pose3): Body {
   const sideSign = { R: -1, L: 1 } as const;
   const both = <T>(fn: (s: Side) => T): Record<Side, T> => ({ R: fn('R'), L: fn('L') });
   const hip = both((s) => add(p.pelvis, left, 8.5 * sideSign[s]));
-  const shoulder = both((s) => add(girdle.c, girdle.left, 16.5 * sideSign[s]));
+  const scap = both((s) => {
+    const i = s === 'R' ? 0 : 1;
+    return { p: p.protract?.[i] ?? 0, e: p.elevate?.[i] ?? 0 };
+  });
+  // Protracted shoulder blades carry the shoulders forward; elevated ones lift them.
+  const shoulder = both((s) => add(add(add(girdle.c, girdle.left, 16.5 * sideSign[s]), girdle.front, 3 * scap[s].p), girdle.up, 2.5 * scap[s].e));
   const leg = both((s) => bones(hip[s], p[`leg${s}`].to, LEN.thigh, LEN.shin, p[`leg${s}`].hint));
   const arm = both((s) => bones(shoulder[s], p[`arm${s}`].to, LEN.upper, LEN.fore, p[`arm${s}`].hint));
   return {
@@ -181,6 +204,7 @@ export function solve(p: Pose3): Body {
     elbow: both((s) => arm[s][0]),
     wrist: both((s) => arm[s][1]),
     hand: both((s) => add(arm[s][1], unit(p[`arm${s}`].end), LEN.hand)),
+    scap,
   };
 }
 
@@ -192,12 +216,30 @@ const GROUPS: Record<string, string[]> = {
   hamstrings: ['semimembranosus', 'semitendinosus'],
   quadriceps: ['rectus-femoris', 'vastus-lateralis', 'vastus-medialis'],
   'lateral-thigh': ['tfl', 'it-band'],
-  gluteals: ['gluteus-medius', 'gluteus-minimus'],
+  gluteals: ['gluteus-medius', 'gluteus-minimus', 'gluteus-maximus'],
+  obliques: ['external-oblique', 'internal-oblique'],
+  'pectoralis-major': ['pec-sternocostal', 'pec-clavicular'],
+  trapezius: ['middle-trapezius', 'lower-trapezius', 'upper-trapezius'],
 };
 const groupOf = (id: string) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(id)) ?? '';
 
 /** Deep or small muscles that are drawn only when they are a target. */
-const ONLY_IF_TARGET = new Set(['adductor-brevis', 'pectineus', 'sartorius', 'gluteus-minimus', 'quadratus-lumborum', 'semimembranosus', 'semitendinosus']);
+const ONLY_IF_TARGET = new Set([
+  'adductor-brevis', 'pectineus', 'sartorius', 'gluteus-minimus', 'quadratus-lumborum', 'semimembranosus', 'semitendinosus',
+  'rhomboids', 'internal-oblique', 'teres-major', 'deltoid-posterior', 'triceps-brachii',
+]);
+
+/** Closed smooth curve through the points (Catmull-Rom as cubic Béziers). */
+function smoothClosed(pts: Pt[]): string {
+  const n = pts.length;
+  const at = (i: number) => pts[(i + n) % n];
+  let d = `M${f1(at(0).x)} ${f1(at(0).y)}`;
+  for (let i = 0; i < n; i++) {
+    const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    d += `C${f1(p1.x + (p2.x - p0.x) / 6)} ${f1(p1.y + (p2.y - p0.y) / 6)} ${f1(p2.x - (p3.x - p1.x) / 6)} ${f1(p2.y - (p3.y - p1.y) / 6)} ${f1(p2.x)} ${f1(p2.y)}`;
+  }
+  return d + 'Z';
+}
 
 export interface Frame3 {
   svg: string;
@@ -233,13 +275,21 @@ export function renderScene3(scene: Scene3, t: number, levels: Record<string, Mu
       parts.map(([a, b, ra, rb]) => capsule(a, b, ra, rb, 'fig-o')).join('') + parts.map(([a, b, ra, rb, c]) => capsule(a, b, ra, rb, c)).join('');
     let layer = 0;
     const jobs: Job[] = [];
-    /** Add a muscle; `n` = which way its surface faces, so muscles on the far side are left out. */
-    const visible = (id: string, n: V3) => levelOf(id) !== 'neutral' || (!ONLY_IF_TARGET.has(id) && dot(unit(n), toCam) > 0);
-    const muscle = (id: string, n: V3, path: V3[], w: number, belly: [number, number], peak = 0.45) => {
-      if (visible(id, n)) jobs.push({ id, i: layer++, draw: (cls) => muscleSvg({ id, path: path.map(at), w: w * K, belly, peak }, cls) });
+    /**
+     * Should a muscle be drawn? `n` = which way its surface faces, so muscles on the far side are
+     * left out. A target is drawn even then, unless it is one of a pair (`nOther` = how its twin
+     * on the other side faces) and the twin faces the camera better.
+     */
+    const visible = (id: string, n: V3, nOther?: V3) => {
+      const d = dot(unit(n), toCam);
+      if (levelOf(id) === 'neutral') return !ONLY_IF_TARGET.has(id) && d > 0;
+      return !nOther || d > -0.15 || d >= dot(unit(nOther), toCam);
     };
-    const fan = (id: string, n: V3, origin: V3[], insertion: V3[]) => {
-      if (visible(id, n)) jobs.push({ id, i: layer++, draw: (cls) => fanSvg({ id, origin: origin.map(at), insertion: insertion.map(at) }, cls) });
+    const muscle = (id: string, n: V3, path: V3[], w: number, belly: [number, number], peak = 0.45, nOther?: V3) => {
+      if (visible(id, n, nOther)) jobs.push({ id, i: layer++, draw: (cls) => muscleSvg({ id, path: path.map(at), w: w * K, belly, peak }, cls) });
+    };
+    const fan = (id: string, n: V3, origin: V3[], insertion: V3[], nOther?: V3) => {
+      if (visible(id, n, nOther)) jobs.push({ id, i: layer++, draw: (cls) => fanSvg({ id, origin: origin.map(at), insertion: insertion.map(at) }, cls) });
     };
     const flush = (neutralOnly = false, side?: Side) => {
       const found: Record<string, Anchor> = {};
@@ -272,21 +322,89 @@ export function renderScene3(scene: Scene3, t: number, levels: Record<string, Mu
       const f = B.trunk(s);
       return add(mul(f.left, Math.sin(rad(deg))), f.front, Math.cos(rad(deg)));
     };
-    for (const k of [-1, 1]) {
-      const side: Side = k < 0 ? 'R' : 'L';
-      const arm = mix(B.shoulder[side], B.elbow[side], 0.2);
-      fan('obliques', facing(0.4, 55 * k), [T(0.6, 75 * k), T(0.54, 52 * k), T(0.48, 36 * k)], [T(0.14, 78 * k), T(0.1, 55 * k), T(0.08, 34 * k)]);
-      muscle('abdominals', facing(0.3, 0), [T(0.02, 14 * k), T(0.25, 18 * k), T(0.45, 18 * k), T(0.6, 16 * k)], 3, [0.03, 0.97], 0.55);
-      fan('pectoralis-major', facing(0.75, 10 * k), [T(0.58, 10 * k), T(0.73, 5 * k), T(0.88, 14 * k)], [add(arm, B.front, 4), add(B.shoulder[side], B.front, 5), add(add(B.shoulder[side], B.front, 5), B.up, 2)]);
-      fan('trapezius', facing(0.8, 170 * k), [T(1, 170 * k), T(0.85, 178 * k), T(0.6, 178 * k)], [add(B.shoulder[side], B.up, 3), T(0.88, 130 * k), T(0.8, 140 * k)]);
+    const targetSide: Side | undefined = scene.targetSide ?? (scene.legs?.length === 1 ? scene.legs[0] : undefined);
+    const girdle = B.trunk(0.89);
+    /** Shoulder-blade landmarks: they slide round the ribs (protraction), rise, and turn upward as the arm is raised. */
+    const scapula = (side: Side) => {
+      const k = side === 'R' ? -1 : 1;
+      const { p, e } = B.scap[side];
+      const armDir = unit(sub(B.elbow[side], B.shoulder[side]));
+      const raise = Math.acos(Math.max(-1, Math.min(1, -dot(armDir, girdle.up)))) / Math.PI; // 0 hanging down, 1 overhead
+      return {
+        acromion: add(B.shoulder[side], girdle.up, 3),
+        /** Top inner corner, root of the bony ridge (spine of the scapula), lower tip. */
+        sup: T(0.92 + 0.04 * e, (158 - 26 * p) * k),
+        root: T(0.82 + 0.04 * e, (154 - 26 * p - 6 * raise) * k),
+        inf: T(0.6 + 0.08 * raise + 0.04 * e, (150 - 26 * p - 44 * raise) * k),
+      };
+    };
+    /** Paired trunk muscles, one side at a time; on a one-sided stretch the other side is plain. */
+    const sideJobs: { job: Job; side: Side }[] = [];
+    const eachSide = (addSide: (k: number, side: Side, id: (m: string) => string | null) => void) => {
+      for (const k of [-1, 1]) {
+        const side: Side = k < 0 ? 'R' : 'L';
+        const from = jobs.length;
+        addSide(k, side, (m) => (targetSide && side !== targetSide ? (ONLY_IF_TARGET.has(m) ? null : '') : m));
+        for (const job of jobs.slice(from)) sideJobs.push({ job, side });
+      }
+    };
+    /** A muscle on the trunk whose surface faces (s, deg); `deg` is for the left side, mirrored by k. */
+    const m3 = (id: string | null, k: number, s: number, deg: number, path: V3[], w: number, belly: [number, number], peak = 0.45) => {
+      if (id !== null) muscle(id, facing(s, deg * k), path, w, belly, peak, targetSide ? undefined : facing(s, -deg * k));
+    };
+    const f3 = (id: string | null, k: number, s: number, deg: number, origin: V3[], insertion: V3[]) => {
+      if (id !== null) fan(id, facing(s, deg * k), origin, insertion, targetSide ? undefined : facing(s, -deg * k));
+    };
+    /** Front-inner side of the upper arm, where the lats and teres major end. */
+    const armIns = (side: Side, f: number) => add(mix(B.shoulder[side], B.elbow[side], f), girdle.front, 1.5);
+
+    // Deep layer: quadratus lumborum, internal oblique, rhomboids, erector spinae.
+    eachSide((k, side, id) => {
+      const sc = scapula(side);
       // Quadratus lumborum: deep, from the top of the hip bone to the lowest rib.
-      muscle('quadratus-lumborum', facing(0.3, 120 * k), [T(0.2, 86 * k), T(0.32, 88 * k), T(0.46, 80 * k)], 3.4, [0.02, 0.98], 0.45);
+      m3(id('quadratus-lumborum'), k, 0.3, 120, [T(0.2, 86 * k), T(0.32, 88 * k), T(0.46, 80 * k)], 3.4, [0.02, 0.98], 0.45);
+      // Internal oblique: from the top of the hip bone up and forward to the lower ribs.
+      f3(id('internal-oblique'), k, 0.3, 70, [T(0.07, 100 * k), T(0.05, 76 * k), T(0.06, 52 * k)], [T(0.5, 96 * k), T(0.46, 72 * k), T(0.36, 42 * k)]);
+      // Rhomboids: from the spine (base of the neck to the upper back) to the inner edge of the shoulder blade.
+      f3(id('rhomboids'), k, 0.8, 165, [T(0.98, 178 * k), T(0.72, 178 * k)], [sc.sup, sc.inf]);
+      // Erector spinae: a column each side of the spine, from the back of the pelvis to the neck.
+      m3(id('erector-spinae'), k, 0.4, 170, [T(0.02, 170 * k), T(0.22, 166 * k), T(0.5, 167 * k), T(0.8, 170 * k), T(0.99, 174 * k)], 2.4, [0.04, 0.96], 0.4);
+    });
+    // Thoracolumbar fascia: a sheet of fascia, not muscle, over the low back – drawn pale, only when tagged.
+    if (main && levelOf('thoracolumbar-fascia') !== 'neutral') {
+      const sheet = [T(0.5, 180), T(0.32, 146), T(0.08, 136), T(-0.13, 180), T(0.08, -136), T(0.32, -146)].map(at);
+      const track = Array.from({ length: 11 }, (_, i) => at(T(lerp(0.4, -0.04, i / 10), 180)));
+      jobs.push({ id: 'thoracolumbar-fascia', i: layer++, draw: () => ({ svg: `<path class="anat-fascia-sheet" d="${smoothClosed(sheet)}"/>`, anchor: { ...track[5], track } }) });
     }
-    // Only the stretched (right) side of a one-sided trunk muscle is a target.
-    const oneSided = scene.legs && scene.legs.length === 1;
-    const trunkJobs = oneSided ? jobs.filter((j) => j.id !== 'quadratus-lumborum' || jobs.filter((q) => q.id === j.id).indexOf(j) === 0) : [...jobs];
-    jobs.length = 0;
-    jobs.push(...trunkJobs);
+    // Superficial layer.
+    eachSide((k, side, id) => {
+      const sc = scapula(side);
+      const S = B.shoulder[side];
+      const armPt = mix(S, B.elbow[side], 0.2);
+      // Teres major: from the lower tip of the shoulder blade to the front of the upper arm.
+      m3(id('teres-major'), k, 0.62, 125, [sc.inf, mix(sc.inf, armIns(side, 0.2), 0.5), armIns(side, 0.2)], 2.6, [0.06, 0.86]);
+      // Latissimus dorsi: from the mid/lower spine and the top of the pelvis to the front of the upper arm.
+      f3(id('latissimus-dorsi'), k, 0.45, 132, [T(0.64, 178 * k), T(0.36, 178 * k), T(0.07, 172 * k), T(0.01, 138 * k)], [armIns(side, 0.27), armIns(side, 0.15)]);
+      f3(id('external-oblique'), k, 0.4, 55, [T(0.6, 75 * k), T(0.54, 52 * k), T(0.48, 36 * k)], [T(0.14, 78 * k), T(0.1, 55 * k), T(0.08, 34 * k)]);
+      m3(id('abdominals'), k, 0.3, 0, [T(0.02, 14 * k), T(0.25, 18 * k), T(0.45, 18 * k), T(0.6, 16 * k)], 3, [0.03, 0.97], 0.55);
+      const pecMid = add(mix(armPt, S, 0.5), B.front, 4.5);
+      f3(id('pec-sternocostal'), k, 0.68, 12, [T(0.58, 10 * k), T(0.67, 5 * k), T(0.77, 5 * k)], [add(armPt, B.front, 4), pecMid]);
+      f3(id('pec-clavicular'), k, 0.82, 14, [T(0.77, 5 * k), T(0.88, 14 * k)], [pecMid, add(add(S, B.front, 5), B.up, 2)]);
+      // Trapezius in three parts: lower (from the lower spine up to the root of the shoulder-blade
+      // ridge), middle (across from the upper spine to the ridge and the shoulder), upper (neck to shoulder).
+      f3(id('lower-trapezius'), k, 0.62, 170, [T(0.79, 178 * k), T(0.6, 178 * k), T(0.44, 178 * k)], [add(sc.root, girdle.up, 1), add(sc.root, girdle.up, -1.5)]);
+      f3(id('middle-trapezius'), k, 0.86, 165, [T(1, 176 * k), T(0.8, 178 * k)], [sc.acromion, sc.root]);
+      const top = B.trunk(1);
+      const neckHi = add(add(mix(B.neckBase, B.head, 0.42), top.front, -4.5), top.left, 1.5 * k);
+      f3(id('upper-trapezius'), k, 0.95, 160, [neckHi, T(1, 174 * k)], [sc.acromion, mix(sc.acromion, sc.root, 0.4)]);
+    });
+    // Where a muscle is drawn on both sides, its number goes on the side named in `marks` (default
+    // left): the side drawn last carries it, so swap the two sides' order when the right is wanted.
+    for (const r of sideJobs) {
+      if (r.side !== 'R' || scene.marks?.[r.job.id] !== 'R') continue;
+      const l = sideJobs.find((x) => x.side === 'L' && x.job.id === r.job.id);
+      if (l) [r.job.i, l.job.i] = [l.job.i, r.job.i];
+    }
     const trunk = shape('fig-o') + shape(base) + flush();
 
     const hc = at(B.head);
@@ -297,6 +415,20 @@ export function renderScene3(scene: Scene3, t: number, levels: Record<string, Mu
     const head = limb([[add(B.neckBase, B.trunk(1).up, -3), add(B.neckBase, unit(sub(B.head, B.neckBase)), 10), 4.8, 4.8, base]]) + skull('fig-o') + skull(skin) + nose;
 
     // ----- arms -----
+    /**
+     * Which way the back of an upper arm faces: away from the way the forearm folds; for a straight
+     * arm, behind the trunk's front (or above it, when the arm reaches forward). And its outer side.
+     */
+    const armSides = (s: Side): { post: V3; lateral: V3 } => {
+      const S = B.shoulder[s];
+      const E = B.elbow[s];
+      const d = unit(sub(E, S));
+      const v = unit(sub(B.wrist[s], E));
+      const fold = sub(v, mul(d, dot(v, d)));
+      const behind = sub(mul(girdle.front, -1), mul(d, dot(mul(girdle.front, -1), d)));
+      const post = Math.hypot(...fold) > 0.2 ? mul(unit(fold), -1) : Math.hypot(...behind) > 0.3 ? unit(behind) : square(girdle.up, d);
+      return { post, lateral: square(sub(mix(S, E, 0.4), girdle.c), d) };
+    };
     const arm = (s: Side): string => {
       const S = B.shoulder[s];
       const E = B.elbow[s];
@@ -304,13 +436,22 @@ export function renderScene3(scene: Scene3, t: number, levels: Record<string, Mu
       const d = unit(sub(E, S));
       const n = square(toCam, d);
       const out = cross(d, n);
+      const armTarget = !targetSide || s === targetSide;
       if (main) {
         muscle('', n, [mix(S, E, 0.1), add(mix(S, E, 0.5), out, 2), E], 2.7, [0.1, 0.85]);
         muscle('', n, [mix(S, E, 0.15), add(mix(S, E, 0.55), out, -2), E], 2.7, [0.1, 0.85]);
         muscle('', n, [E, add(mix(E, W, 0.35), out, 1), W], 2.6, [0.04, 0.65], 0.35);
+        const { post, lateral } = armSides(s);
+        // On a one-sided stretch the other arm is no target, so it never takes the muscle's place.
+        const twin = targetSide ? undefined : armSides(s === 'R' ? 'L' : 'R');
+        const sc = scapula(s);
+        // Triceps: down the back of the upper arm to the point of the elbow.
+        muscle('triceps-brachii', post, [add(mix(S, E, 0.14), post, 4.2), add(mix(S, E, 0.5), post, 4.6), add(E, post, 2.2)], 2.6, [0.06, 0.72], 0.45, twin?.post);
+        // Posterior deltoid: from the shoulder-blade ridge over the back of the shoulder to the outer upper arm.
+        muscle('deltoid-posterior', add(post, lateral), [mix(sc.acromion, sc.root, 0.5), add(add(S, girdle.front, -4.5), girdle.up, 1), add(mix(S, E, 0.42), lateral, 4)], 3, [0.05, 0.9], 0.4, twin && add(twin.post, twin.lateral));
       }
       const svg =
-        limb([[S, E, ...RAD.upper, base], [E, W, ...RAD.fore, base], [W, B.hand[s], 3.1, 2.5, skin]] as [V3, V3, number, number, string][]) + flush(true);
+        limb([[S, E, ...RAD.upper, base], [E, W, ...RAD.fore, base], [W, B.hand[s], 3.1, 2.5, skin]] as [V3, V3, number, number, string][]) + flush(!armTarget, s);
       return svg;
     };
 
@@ -368,6 +509,8 @@ export function renderScene3(scene: Scene3, t: number, levels: Record<string, Mu
         // Outer hip
         () => fan('gluteus-minimus', N(-1, 0.1), [pel(4, 7.5, 12), pel(0, 9, 13), pel(-3, 8, 12.5)], [add(trochanter, a, 2.5), trochanter, add(trochanter, a, -1)]),
         () => fan('gluteus-medius', N(-1, 0), [pel(5, 11, 12.5), crestSide, pel(-5, 11, 12)], [add(trochanter, a, 2), add(trochanter, d, 1), add(trochanter, a, -2.5)]),
+        // Gluteus maximus: from the back of the pelvis and the sacrum to the back of the upper thigh bone.
+        () => fan('gluteus-maximus', N(-0.5, -0.9), [pel(-6, 10, 6), pel(-9, 2, 3), pel(-6, -7, 1)], [th(0.16, -0.85, -0.45), th(0.24, -0.8, -0.6), th(0.32, -0.65, -0.75)]),
         () => muscle('tfl', N(-0.7, 0.7), [asis, th(0.06, -0.88, 0.6), th(0.34, -0.95, 0.35)], 3.4, [0.03, 0.94], 0.5),
         // Lower leg
         () => muscle('tibialis-anterior', N(-0.3, 1), [sh(0.04, -0.4, 0.6), sh(0.35, -0.4, 0.75), sh(0.95, 0, 0.6)], 2.3, [0.04, 0.75], 0.35),

@@ -8,6 +8,7 @@
 import type { IK, Pose } from './engine';
 import { ball, block, mat, pt, roller, step, stool, strap, wall, type Prop, type Scene, type Arrow } from './scene';
 import { OUTER_THIGH_SCENES, THIGH_SCENES } from './thighScenes';
+import { UPPER_BACK_SCENES } from './backScenes';
 import type { Scene3 } from './figure3d';
 import { strapFar, strapNear } from './strap';
 
@@ -171,20 +172,6 @@ export const SCENES: Record<string, Scene> = {
       {
         from: { ...QUADRUPED, x: 120, armR: { ik: { x: 158, y: 195 }, bend: 1, end: 90 }, armL: { ik: { x: 162, y: 195 }, bend: 1, end: 90 } },
         to: { ...QUADRUPED, x: 100, torso: 70, bend: 14, neck: 58, head: 48, legR: [60, -90, -90], legL: [58, -90, -90], armR: { ik: { x: 214, y: 195 }, bend: 1, end: 90 }, armL: { ik: { x: 218, y: 195 }, bend: 1, end: 90 } },
-      },
-    ],
-  },
-  'back-partner-lat-pull': {
-    actors: [
-      {
-        from: { ...STAND, x: 105, armR: { ik: { x: 160, y: 80 }, bend: -1, end: 90 }, armL: { ik: { x: 160, y: 82 }, bend: -1, end: 90 } },
-        to: { ...STAND, x: 92, torso: 160, bend: 30, neck: 150, head: 140, legR: [55, -25], legL: [53, -27], armR: { ik: { x: 160, y: 98 }, bend: -1, end: 90 }, armL: { ik: { x: 160, y: 100 }, bend: -1, end: 90 } },
-      },
-      {
-        role: 'partner',
-        flip: true,
-        from: { ...STAND, x: 215, armR: { ik: { x: 160, y: 80 }, bend: -1, end: 90 }, armL: { ik: { x: 160, y: 82 }, bend: -1, end: 90 } },
-        to: { ...STAND, x: 228, torso: 160, bend: 30, neck: 150, head: 140, legR: [55, -25], legL: [53, -27], armR: { ik: { x: 160, y: 98 }, bend: -1, end: 90 }, armL: { ik: { x: 160, y: 100 }, bend: -1, end: 90 } },
       },
     ],
   },
@@ -520,18 +507,6 @@ const ADDED: Record<string, Scene> = {
     ],
     arrow: { joint: 'wristR', actor: 1, label: { en: 'Arm drawn across chest', zh: '手臂拉過胸前' }, dy: -12, curve: -0.3, tx: -6, ty: -6 },
   },
-  'back-thread-the-needle': {
-    actors: [
-      {
-        from: QUADRUPED,
-        to: { ...QUADRUPED, torso: 70, bend: 8, neck: 62, head: 50, armL: [35, 110, 90], armR: [78, 86, 86], scale: { upperArmR: 0.7, forearmR: 0.8 } },
-      },
-    ],
-    hl: {
-      'posterior-deltoid': [{ part: 'upperArmR', side: -1, from: 0, to: 0.5 }],
-    },
-    arrow: { joint: 'shoulderR', label: { en: 'Shoulder to the floor', zh: '膊頭落地' }, dx: 16, dy: -12, curve: 0.25 },
-  },
   'shoulders-sleeper': {
     floor: false,
     actors: [
@@ -650,16 +625,6 @@ const ADDED: Record<string, Scene> = {
       },
     ],
     arrow: { joint: 'head', label: { en: 'Reach up and over', zh: '向上伸再向側面彎' }, dx: 22, dy: 4, curve: -0.3, tx: 44, ty: 12 },
-  },
-  'back-self-hug': {
-    actors: [
-      {
-        from: { ...SIT_STOOL, armR: IKJ('self.neckBase', { dx: 4, dy: 8, bend: -1, end: 200 }), armL: IKJ('self.neckBase', { dx: 6, dy: 12, bend: -1, end: 200 }) },
-        to: { ...SIT_STOOL, bend: 40, neck: 158, head: 140, armR: IKJ('self.neckBase', { dx: 4, dy: 8, bend: -1, end: 200 }), armL: IKJ('self.neckBase', { dx: 6, dy: 12, bend: -1, end: 200 }) },
-      },
-    ],
-    back: [stool(0)],
-    arrow: { joint: 'head', label: { en: 'Round the upper back', zh: '拱起上背' }, dx: -24, dy: 4, curve: 0.3, tx: -30, ty: 4 },
   },
   'core-cobra': {
     actors: [
@@ -943,7 +908,20 @@ const THIGH: Record<string, Scene> = {
   }),
 };
 
-Object.assign(SCENES, ADDED, HAMSTRING_REST, THIGH);
+// ===== Back: 3D figure, seen from behind or three-quarter behind =====
+
+const BACK: Record<string, Scene> = {
+  'back-partner-lat-pull': scene3(UPPER_BACK_SCENES.partnerPull, 268, { joint: 'pelvis', label: { en: 'Both sit the hips back', zh: '兩個人一齊臀部向後坐' }, dx: -30, dy: 0, curve: 0.25, tx: -6, ty: 30 }, {
+    spots: { 'deltoid-posterior': [0.5, -16, -6], 'middle-trapezius': [0.5, 12, -12] },
+  }),
+  'back-thread-the-needle': scene3(UPPER_BACK_SCENES.threadNeedle, 206, { joint: 'shoulderR', label: { en: 'Shoulder to the floor', zh: '膊頭落地' }, dx: 20, dy: -4, curve: -0.3, tx: 44, ty: -58 }, {
+    spots: { 'deltoid-posterior': [0.5, -6, 14], rhomboids: [0.5, -18, -10], 'middle-trapezius': [0.5, 4, -18] },
+  }),
+  'back-self-hug': scene3(UPPER_BACK_SCENES.selfHug, 244, { joint: 'head', label: { en: 'Round the upper back', zh: '拱起上背' }, dx: 30, dy: 0, curve: -0.25, tx: 40 }),
+  'back-seated-knee-hug-round': scene3(UPPER_BACK_SCENES.kneeHugRound, 196, { joint: 'neckBase', label: { en: 'Lean back, round the mid back', zh: '向後挨，中背拱起' }, dx: -26, dy: -10, curve: 0.3, tx: -10, ty: -16 }),
+};
+
+Object.assign(SCENES, ADDED, HAMSTRING_REST, THIGH, BACK);
 
 // ---------- cues and overlay tweaks for the original stretches ----------
 
@@ -965,7 +943,6 @@ const TWEAKS: Record<string, Partial<Scene> & { facing?: 'back' }> = {
   },
   'back-cat-cow': { arrow: { joint: 'waist', label: { en: 'Round the back up', zh: '背向上拱起' }, dy: -18, curve: 0.2, ty: -6 } },
   'back-childs-pose': { arrow: { joint: 'pelvis', label: { en: 'Hips back to heels', zh: '臀部坐向腳跟' }, dy: -22, curve: 0.3 } },
-  'back-partner-lat-pull': { arrow: { joint: 'pelvis', label: { en: 'Sit hips back', zh: '臀部向後坐' }, dx: -16, curve: 0.3, tx: -16 } },
   'back-foam-roller-extension': { arrow: { joint: 'head', label: { en: 'Lean back over the roller', zh: '向後挨過滾筒' }, dy: -16, curve: 0.3 } },
   'lower-back-knee-to-chest': { arrow: { joint: 'kneeR', label: { en: 'Knee to chest', zh: '膝頭拉向胸口' }, dy: -14, curve: 0.3 } },
   'lower-back-supine-twist': { limb: 'L', arrow: { joint: 'kneeR', label: { en: 'Knees drop to one side', zh: '膝頭倒向一邊' }, dx: 16, curve: -0.2, tx: 30 } },
