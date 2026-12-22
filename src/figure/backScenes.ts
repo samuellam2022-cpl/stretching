@@ -204,3 +204,210 @@ const kneeHugRound: Scene3 = {
 };
 
 export const UPPER_BACK_SCENES = { partnerPull, threadNeedle, selfHug, kneeHugRound };
+
+// ---------- lats ----------
+
+/** Kneeling with the hips back toward the heels: big toes together behind, knees apart. */
+const kneelLegs = (spread: number): Pick<Pose3, 'legR' | 'legL'> => ({
+  legR: { to: [5, -40, 4], hint: [0.3 * spread, 1, -0.5], end: [-0.1, -1, -0.3] },
+  legL: { to: [-5, -40, 4], hint: [-0.3 * spread, 1, -0.5], end: [0.1, -1, -0.3] },
+});
+
+// Child's pose: from hands and knees, the hips sit back to the heels, the hands walk forward and the
+// chest and forehead lower to the floor. Seen from behind and above, a little to the right.
+const childsPose = (t: number): Pose3 => ({
+  pelvis: [0, lerp(-2, -30, t), lerp(46, 21, t)],
+  up: unit([0, 1, lerp(0.2, 0.02, t)]),
+  front: [0, 0, -1],
+  chestUp: unit([0, 1, lerp(0.15, -0.32, t)]),
+  neck: unit([0, 1, lerp(0.1, -0.75, t)]),
+  face: [0, lerp(0.3, 0.2, t), -1],
+  ...kneelLegs(1),
+  armR: { to: [13, lerp(46, 60, t), 3], hint: [0.5, 0, 0.6], end: [0, 1, -0.1] },
+  armL: { to: [-13, lerp(46, 60, t), 3], hint: [-0.5, 0, 0.6], end: [0, 1, -0.1] },
+});
+const childs: Scene3 = {
+  yaw: -36,
+  pitch: 40,
+  scale: 1.55,
+  x: 150,
+  y: 160,
+  marks: { 'latissimus-dorsi': 'R', 'erector-spinae': 'L', 'gluteus-maximus': 'R' },
+  order: ['armL', 'legL', 'trunk', 'head', 'legR', 'armR'],
+  actors: [{ pose: childsPose }],
+  back: floor(150, [-44, 44, -60, 84]),
+};
+
+// Child's pose side reach, right side: from child's pose both hands walk over to the left; the right
+// palm presses down and the right hip sinks back to the heel. Seen from behind and high up.
+const childsSide: Scene3 = {
+  yaw: -14,
+  pitch: 56,
+  scale: 1.6,
+  x: 158,
+  y: 150,
+  targetSide: 'R',
+  marks: { 'latissimus-dorsi': 'R', 'quadratus-lumborum': 'R', 'erector-spinae': 'R' },
+  order: ['armL', 'legL', 'trunk', 'head', 'legR', 'armR'],
+  actors: [
+    {
+      pose: (t) => {
+        const end = childsPose(1);
+        const bend = lerp(0, 34, t);
+        return {
+          ...end,
+          pelvis: [lerp(0, 2, t), -30, 21],
+          // The trunk curves to the left: the right side lengthens.
+          up: unit([-sin(bend * 0.3), cos(bend * 0.3), 0.02]),
+          chestUp: unit([-sin(bend), cos(bend), -0.32]),
+          neck: unit([-sin(bend * 1.1), cos(bend * 1.1), -0.75]),
+          armR: { to: [lerp(13, -22, t), lerp(60, 58, t), 3], hint: [0.5, 0, 0.6], end: [-sin(bend), cos(bend), -0.1] },
+          armL: { to: [lerp(-13, -44, t), lerp(60, 44, t), 3], hint: [-0.5, 0, 0.6], end: [-sin(bend), cos(bend), -0.1] },
+        };
+      },
+    },
+  ],
+  back: floor(150, [-64, 40, -60, 84]),
+};
+
+/** Standing, back to the camera, feet hip-width; the trunk bends to the left by `deg` in one curve. */
+const sideBend = (deg: number, pelvisX: number): Pick<Pose3, 'pelvis' | 'up' | 'chestUp' | 'front' | 'neck' | 'legR' | 'legL'> => ({
+  pelvis: [pelvisX, 0, 88],
+  up: [-sin(deg * 0.22), 0, cos(deg * 0.22)],
+  chestUp: [-sin(deg), 0, cos(deg)],
+  neck: [-sin(deg * 1.1), 0, cos(deg * 1.1)],
+  front: [0, 1, 0],
+  legR: { to: [9, 0, 6], hint: [0, 1, 0], end: [0.1, 1, -0.12] },
+  legL: { to: [-9, 0, 6], hint: [0, 1, 0], end: [-0.1, 1, -0.12] },
+});
+/** Left hand resting on the left hip. */
+const handOnHip = (pelvis: V3): Reach3 => ({ to: add(pelvis, [-16, -2, 7]), hint: [-0.8, -0.8, 0], end: [0.6, 0.5, -0.5] });
+
+// Standing side reach, right arm: reach up, then bend to the left in one long curve.
+const sideReach: Scene3 = {
+  yaw: -64,
+  pitch: 8,
+  scale: 1.2,
+  x: 166,
+  y: 268,
+  targetSide: 'R',
+  marks: { 'latissimus-dorsi': 'R', 'external-oblique': 'R', 'internal-oblique': 'R', 'quadratus-lumborum': 'R' },
+  actors: [
+    {
+      pose: (t) => {
+        const deg = lerp(0, 30, t);
+        const base = { ...sideBend(deg, lerp(0, 5, t)), armR: { to: [0, 0, 0] as V3, hint: [1, 0, 0] as V3, end: [0, 0, 1] as V3 }, armL: handOnHip([0, 0, 88]) };
+        const B = solve(base);
+        // Right arm straight overhead, following the curve.
+        const dir = unit([lerp(0.08, -0.75, t), 0, 1]);
+        return { ...base, armR: { to: add(B.shoulder.R, dir, 56), hint: [1, 0, -0.3], end: dir }, armL: handOnHip(base.pelvis) };
+      },
+    },
+  ],
+  back: floor(258),
+};
+
+// Overhead elbow pull with side lean, right arm: right elbow up, hand behind the head; the left hand
+// draws the elbow to the left while the trunk leans left.
+const overheadPull: Scene3 = {
+  yaw: -26,
+  pitch: 8,
+  scale: 1.25,
+  x: 166,
+  y: 264,
+  targetSide: 'R',
+  marks: { 'latissimus-dorsi': 'R', 'teres-major': 'R', 'triceps-brachii': 'R' },
+  order: ['legR', 'legL', 'armL', 'trunk', 'head', 'armR'],
+  actors: [
+    {
+      pose: (t) => {
+        const deg = lerp(2, 28, t);
+        const base = { ...sideBend(deg, lerp(0, 4, t)), armR: { to: [0, 0, 0] as V3, hint: [1, 0, 0] as V3, end: [0, 0, 1] as V3 }, armL: { to: [0, 0, 0] as V3, hint: [-1, 0, 0] as V3, end: [0, 0, 1] as V3 } };
+        const B = solve(base);
+        const top = B.trunk(1);
+        // Hand drops behind the head, near the base of the neck; the elbow points up.
+        const wristR = add(add(add(B.neckBase, top.front, -7), top.up, 9), top.left, 1);
+        const armR: Reach3 = { to: wristR, hint: add(top.up, top.left, lerp(-0.3, 0.4, t)), end: add(mul(top.up, -1), top.left, 0.3) };
+        const B2 = solve({ ...base, armR });
+        // Left hand holds the right elbow from above.
+        const armL: Reach3 = { to: add(add(B2.elbow.R, top.up, 3), top.left, 2), hint: add(mul(top.left, 1), top.up, 0.4), end: mul(top.left, -1) };
+        return { ...base, armR, armL };
+      },
+    },
+  ],
+  back: floor(254),
+};
+
+// Kneeling bench lat stretch: kneeling an arm's length from the bench, elbows on it shoulder-width
+// apart, palms together above the head; the hips sit back and the chest sinks between the arms.
+const BENCH: [V3, V3] = [[-28, 52, 0], [28, 86, 42]];
+const benchLat: Scene3 = {
+  yaw: -62,
+  pitch: 20,
+  scale: 1.5,
+  x: 150,
+  y: 200,
+  marks: { 'latissimus-dorsi': 'R', 'teres-major': 'R', 'triceps-brachii': 'R' },
+  actors: [
+    {
+      pose: (t) => {
+        const lean = lerp(58, 96, t);
+        const base: Pose3 = {
+          pelvis: [0, lerp(4, -14, t), lerp(50, 34, t)],
+          up: tilt([0, 1, 0], lean - 6),
+          front: tiltFront([0, 1, 0], lean - 6),
+          chestUp: tilt([0, 1, 0], lean + 6),
+          neck: tilt([0, 1, 0], lean + 6),
+          legR: { to: [9, -40, 4], hint: [0, 1, -0.3], end: [0, -1, -0.3] },
+          legL: { to: [-9, -40, 4], hint: [0, 1, -0.3], end: [0, -1, -0.3] },
+          armR: { to: [0, 0, 0], hint: [1, 0, 0], end: [0, 0, 1] },
+          armL: { to: [0, 0, 0], hint: [-1, 0, 0], end: [0, 0, 1] },
+        };
+        const B = solve(base);
+        // Each elbow rests on the bench; the forearms rise to the hands, palms together above the head.
+        const arm = (s: 'R' | 'L', k: number): Reach3 => {
+          const S = B.shoulder[s];
+          const spot: V3 = [11 * k, 62, 43];
+          const E = add(S, unit([spot[0] - S[0], spot[1] - S[1], spot[2] - S[2]]), 30);
+          const W: V3 = [2 * k, E[1] + 2, E[2] + 24];
+          return { to: W, hint: [E[0] - (S[0] + W[0]) / 2, E[1] - (S[1] + W[1]) / 2, E[2] - (S[2] + W[2]) / 2], end: [-0.3 * k, 0, 1] };
+        };
+        return { ...base, armR: arm('R', 1), armL: arm('L', -1) };
+      },
+    },
+  ],
+  back: (at) => floor(186)(at) + box(at, BENCH[0], BENCH[1]),
+};
+
+// Wall lat lean: hands on the wall at hip height, arms straight, body at a right angle; the hips
+// push back and the chest drops between the arms.
+const WALL_Y = 104;
+const wallLat: Scene3 = {
+  yaw: -66,
+  pitch: 12,
+  scale: 1.12,
+  x: 130,
+  y: 268,
+  marks: { 'latissimus-dorsi': 'R', 'teres-major': 'R', 'pec-sternocostal': 'R' },
+  actors: [
+    {
+      pose: (t) => {
+        const lean = lerp(78, 100, t);
+        return {
+          pelvis: [0, lerp(-2, -12, t), lerp(90, 86, t)],
+          up: tilt([0, 1, 0], lean - 4),
+          front: tiltFront([0, 1, 0], lean - 4),
+          chestUp: tilt([0, 1, 0], lean + 6),
+          neck: tilt([0, 1, 0], lean + 2),
+          legR: { to: [9, -6, 6], hint: [0, 1, 0], end: [0, 1, -0.12] },
+          legL: { to: [-9, -6, 6], hint: [0, 1, 0], end: [0, 1, -0.12] },
+          armR: { to: [15, WALL_Y, 92], hint: [0.3, 0, -1], end: [0, 0.2, 1] },
+          armL: { to: [-15, WALL_Y, 92], hint: [-0.3, 0, -1], end: [0, 0.2, 1] },
+        };
+      },
+    },
+  ],
+  back: (at) => floor(256)(at) + quad(at, [[-60, WALL_Y + 6, 0], [60, WALL_Y + 6, 0], [60, WALL_Y + 6, 190], [-60, WALL_Y + 6, 190]], 'prop'),
+};
+
+export const LAT_SCENES = { childs, childsSide, sideReach, overheadPull, benchLat, wallLat };

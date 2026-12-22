@@ -8,7 +8,7 @@
 import type { IK, Pose } from './engine';
 import { ball, block, mat, pt, roller, step, stool, strap, wall, type Prop, type Scene, type Arrow } from './scene';
 import { OUTER_THIGH_SCENES, THIGH_SCENES } from './thighScenes';
-import { UPPER_BACK_SCENES } from './backScenes';
+import { LAT_SCENES, UPPER_BACK_SCENES } from './backScenes';
 import type { Scene3 } from './figure3d';
 import { strapFar, strapNear } from './strap';
 
@@ -164,14 +164,6 @@ export const SCENES: Record<string, Scene> = {
       {
         from: { ...QUADRUPED, bend: -40, neck: 122, head: 130 },
         to: { ...QUADRUPED, bend: 62, neck: 60, head: 30 },
-      },
-    ],
-  },
-  'back-childs-pose': {
-    actors: [
-      {
-        from: { ...QUADRUPED, x: 120, armR: { ik: { x: 158, y: 195 }, bend: 1, end: 90 }, armL: { ik: { x: 162, y: 195 }, bend: 1, end: 90 } },
-        to: { ...QUADRUPED, x: 100, torso: 70, bend: 14, neck: 58, head: 48, legR: [60, -90, -90], legL: [58, -90, -90], armR: { ik: { x: 214, y: 195 }, bend: 1, end: 90 }, armL: { ik: { x: 218, y: 195 }, bend: 1, end: 90 } },
       },
     ],
   },
@@ -617,15 +609,6 @@ const ADDED: Record<string, Scene> = {
   },
 
   // ===== Upper back / core =====
-  'core-standing-side-reach': {
-    actors: [
-      {
-        from: { ...STAND_FRONT, armR: [186, 182, 182], armL: [34, -42, -42] },
-        to: { ...STAND_FRONT, torso: 166, bend: 22, armR: [150, 138, 138], armL: [34, -42, -42] },
-      },
-    ],
-    arrow: { joint: 'head', label: { en: 'Reach up and over', zh: '向上伸再向側面彎' }, dx: 22, dy: 4, curve: -0.3, tx: 44, ty: 12 },
-  },
   'core-cobra': {
     actors: [
       {
@@ -919,6 +902,16 @@ const BACK: Record<string, Scene> = {
   }),
   'back-self-hug': scene3(UPPER_BACK_SCENES.selfHug, 244, { joint: 'head', label: { en: 'Round the upper back', zh: '拱起上背' }, dx: 30, dy: 0, curve: -0.25, tx: 40 }),
   'back-seated-knee-hug-round': scene3(UPPER_BACK_SCENES.kneeHugRound, 196, { joint: 'neckBase', label: { en: 'Lean back, round the mid back', zh: '向後挨，中背拱起' }, dx: -26, dy: -10, curve: 0.3, tx: -10, ty: -16 }),
+
+  // Lats.
+  'back-childs-pose': scene3(LAT_SCENES.childs, 196, { joint: 'pelvis', label: { en: 'Hips back to the heels', zh: '臀部坐向腳跟' }, dx: -30, dy: -10, curve: 0.3, tx: -20, ty: -10 }),
+  'back-childs-pose-side-reach': scene3(LAT_SCENES.childsSide, 196, { joint: 'wristL', label: { en: 'Walk both hands to the left', zh: '雙手爬去左邊' }, dx: 0, dy: -14, curve: 0.25, ty: -12 }),
+  'core-standing-side-reach': scene3(LAT_SCENES.sideReach, 284, { joint: 'wristR', label: { en: 'Reach up and over', zh: '向上伸再向側面彎' }, dx: 10, dy: -8, curve: -0.3, tx: 40 }, {
+    spots: { 'quadratus-lumborum': [0.5, -20, 14], 'internal-oblique': [0.6, 16, 10] },
+  }),
+  'shoulders-overhead-side-pull': scene3(LAT_SCENES.overheadPull, 278, { joint: 'head', label: { en: 'Lean to the left', zh: '上身挨向左邊' }, dx: -26, dy: -10, curve: 0.3, tx: -30 }),
+  'back-kneeling-bench-lat': scene3(LAT_SCENES.benchLat, 214, { joint: 'pelvis', label: { en: 'Hips back, chest sinks', zh: '臀部向後坐，胸口下沉' }, dx: -10, dy: -24, curve: 0.3, tx: -20, ty: -10 }, { gear: [[250, 190]] }),
+  'back-wall-lat-lean': scene3(LAT_SCENES.wallLat, 280, { joint: 'neckBase', label: { en: 'Hips back, chest drops', zh: '臀部向後推，胸口下沉' }, dx: -4, dy: -30, curve: 0.3, tx: -40, ty: -14 }, { gear: [[270, 150]] }),
 };
 
 Object.assign(SCENES, ADDED, HAMSTRING_REST, THIGH, BACK);
@@ -942,7 +935,6 @@ const TWEAKS: Record<string, Partial<Scene> & { facing?: 'back' }> = {
     arrow: { joint: 'handL', label: { en: 'Pull the towel down', zh: '將毛巾向下拉' }, dx: 22, curve: -0.2, tx: 26 },
   },
   'back-cat-cow': { arrow: { joint: 'waist', label: { en: 'Round the back up', zh: '背向上拱起' }, dy: -18, curve: 0.2, ty: -6 } },
-  'back-childs-pose': { arrow: { joint: 'pelvis', label: { en: 'Hips back to heels', zh: '臀部坐向腳跟' }, dy: -22, curve: 0.3 } },
   'back-foam-roller-extension': { arrow: { joint: 'head', label: { en: 'Lean back over the roller', zh: '向後挨過滾筒' }, dy: -16, curve: 0.3 } },
   'lower-back-knee-to-chest': { arrow: { joint: 'kneeR', label: { en: 'Knee to chest', zh: '膝頭拉向胸口' }, dy: -14, curve: 0.3 } },
   'lower-back-supine-twist': { limb: 'L', arrow: { joint: 'kneeR', label: { en: 'Knees drop to one side', zh: '膝頭倒向一邊' }, dx: 16, curve: -0.2, tx: 30 } },

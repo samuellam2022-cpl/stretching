@@ -2513,8 +2513,8 @@
       "perSide": true,
       "holdSeconds": 30,
       "sets": 2,
-      "primary": ["thoracolumbar-fascia", "latissimus-dorsi", "quadratus-lumborum"],
-      "secondary": ["erector-spinae"],
+      "primary": ["latissimus-dorsi", "quadratus-lumborum"],
+      "secondary": ["thoracolumbar-fascia", "erector-spinae"],
       "steps": [
         { "en": "Start in child's pose: hips back toward the heels, arms stretched out in front.", "zh": "由嬰兒式開始：臀部坐向腳跟，雙手向前伸。" },
         { "en": "Walk both hands over to the left, keeping the hips where they are.", "zh": "雙手一齊爬去左邊，臀部保持原位。" },

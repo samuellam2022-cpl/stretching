@@ -364,7 +364,7 @@ export function renderScene3(scene: Scene3, t: number, levels: Record<string, Mu
       // Quadratus lumborum: deep, from the top of the hip bone to the lowest rib.
       m3(id('quadratus-lumborum'), k, 0.3, 120, [T(0.2, 86 * k), T(0.32, 88 * k), T(0.46, 80 * k)], 3.4, [0.02, 0.98], 0.45);
       // Internal oblique: from the top of the hip bone up and forward to the lower ribs.
-      f3(id('internal-oblique'), k, 0.3, 70, [T(0.07, 100 * k), T(0.05, 76 * k), T(0.06, 52 * k)], [T(0.5, 96 * k), T(0.46, 72 * k), T(0.36, 42 * k)]);
+      f3(id('internal-oblique'), k, 0.3, 74, [T(0.07, 108 * k), T(0.05, 80 * k), T(0.06, 52 * k)], [T(0.5, 104 * k), T(0.46, 76 * k), T(0.36, 42 * k)]);
       // Rhomboids: from the spine (base of the neck to the upper back) to the inner edge of the shoulder blade.
       f3(id('rhomboids'), k, 0.8, 165, [T(0.98, 178 * k), T(0.72, 178 * k)], [sc.sup, sc.inf]);
       // Erector spinae: a column each side of the spine, from the back of the pelvis to the neck.
@@ -381,11 +381,14 @@ export function renderScene3(scene: Scene3, t: number, levels: Record<string, Mu
       const sc = scapula(side);
       const S = B.shoulder[side];
       const armPt = mix(S, B.elbow[side], 0.2);
+      // External oblique: from the lower ribs, round the side to the back edge (where the lats overlap
+      // it), down and forward to the top of the hip bone and the front of the belly.
+      f3(id('external-oblique'), k, 0.4, 68, [T(0.6, 96 * k), T(0.56, 70 * k), T(0.48, 36 * k)], [T(0.12, 100 * k), T(0.1, 70 * k), T(0.08, 34 * k)]);
       // Teres major: from the lower tip of the shoulder blade to the front of the upper arm.
       m3(id('teres-major'), k, 0.62, 125, [sc.inf, mix(sc.inf, armIns(side, 0.2), 0.5), armIns(side, 0.2)], 2.6, [0.06, 0.86]);
-      // Latissimus dorsi: from the mid/lower spine and the top of the pelvis to the front of the upper arm.
-      f3(id('latissimus-dorsi'), k, 0.45, 132, [T(0.64, 178 * k), T(0.36, 178 * k), T(0.07, 172 * k), T(0.01, 138 * k)], [armIns(side, 0.27), armIns(side, 0.15)]);
-      f3(id('external-oblique'), k, 0.4, 55, [T(0.6, 75 * k), T(0.54, 52 * k), T(0.48, 36 * k)], [T(0.14, 78 * k), T(0.1, 55 * k), T(0.08, 34 * k)]);
+      // Latissimus dorsi: from the mid spine, and lower down through the thoracolumbar fascia (so its
+      // muscle starts out to the side) and the top of the pelvis, to the front of the upper arm.
+      f3(id('latissimus-dorsi'), k, 0.45, 132, [T(0.64, 178 * k), T(0.4, 172 * k), T(0.12, 150 * k), T(0.02, 132 * k)], [armIns(side, 0.27), armIns(side, 0.15)]);
       m3(id('abdominals'), k, 0.3, 0, [T(0.02, 14 * k), T(0.25, 18 * k), T(0.45, 18 * k), T(0.6, 16 * k)], 3, [0.03, 0.97], 0.55);
       const pecMid = add(mix(armPt, S, 0.5), B.front, 4.5);
       f3(id('pec-sternocostal'), k, 0.68, 12, [T(0.58, 10 * k), T(0.67, 5 * k), T(0.77, 5 * k)], [add(armPt, B.front, 4), pecMid]);
