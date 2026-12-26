@@ -86,8 +86,9 @@ export interface Scene {
   /**
    * Animation timing. "reps" (default): move in and out continuously.
    * "hold": ease slowly into the stretch, hold it with a gentle breathing movement, ease out.
+   * "flow": a slow, even back-and-forth with no pauses, for movements done in time with the breath.
    */
-  timing?: 'reps' | 'hold' | 'pnf';
+  timing?: 'reps' | 'hold' | 'pnf' | 'flow';
   /** "pnf" timing (contract–relax): the caption of each phase. */
   phases?: { en: string; zh: string }[];
   /**

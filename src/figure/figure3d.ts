@@ -229,7 +229,7 @@ const NEUTRAL_MIN_FACING: Record<string, number> = { 'latissimus-dorsi': 0.35 };
 /** Deep or small muscles that are drawn only when they are a target. */
 const ONLY_IF_TARGET = new Set([
   'adductor-brevis', 'pectineus', 'sartorius', 'gluteus-minimus', 'quadratus-lumborum', 'semimembranosus', 'semitendinosus',
-  'rhomboids', 'internal-oblique', 'teres-major', 'deltoid-posterior', 'triceps-brachii', 'gluteus-maximus',
+  'rhomboids', 'internal-oblique', 'teres-major', 'deltoid-posterior', 'triceps-brachii', 'gluteus-maximus', 'multifidus',
 ]);
 
 /** Closed smooth curve through the points (Catmull-Rom as cubic Béziers). */
@@ -374,6 +374,9 @@ export function renderScene3(scene: Scene3, t: number, levels: Record<string, Mu
       f3(id('rhomboids'), k, 0.8, 165, [T(0.98, 178 * k), T(0.72, 178 * k)], [sc.sup, sc.inf]);
       // Erector spinae: a column each side of the spine, from the back of the pelvis to the neck.
       m3(id('erector-spinae'), k, 0.4, 170, [T(0.02, 170 * k), T(0.22, 166 * k), T(0.5, 167 * k), T(0.8, 170 * k), T(0.99, 174 * k)], 2.4, [0.04, 0.96], 0.4);
+      // Multifidus: deep, right against the spine, thickest in the lower back. Drawn over the erector
+      // spinae's inner edge (only when it is a target) so that it can be seen at all.
+      m3(id('multifidus'), k, 0.2, 177, [T(-0.06, 178 * k), T(0.12, 176 * k), T(0.32, 176.5 * k), T(0.56, 178 * k)], 1.7, [0.05, 0.95], 0.3);
     });
     // Thoracolumbar fascia: a sheet of fascia, not muscle, over the low back – drawn pale, only when tagged.
     if (main && levelOf('thoracolumbar-fascia') !== 'neutral') {
@@ -395,7 +398,7 @@ export function renderScene3(scene: Scene3, t: number, levels: Record<string, Mu
       // Latissimus dorsi: from the mid spine, and lower down through the thoracolumbar fascia (so its
       // muscle starts out to the side) and the top of the pelvis, to the front of the upper arm.
       f3(id('latissimus-dorsi'), k, 0.45, 132, [T(0.64, 178 * k), T(0.4, 172 * k), T(0.12, 150 * k), T(0.02, 132 * k)], [armIns(side, 0.27), armIns(side, 0.15)]);
-      m3(id('abdominals'), k, 0.3, 0, [T(0.02, 14 * k), T(0.25, 18 * k), T(0.45, 18 * k), T(0.6, 16 * k)], 3, [0.03, 0.97], 0.55);
+      m3(id('rectus-abdominis'), k, 0.3, 0, [T(0.02, 14 * k), T(0.25, 18 * k), T(0.45, 18 * k), T(0.6, 16 * k)], 3, [0.03, 0.97], 0.55);
       // Pectoralis major: drawn in its two parts only when one of them is a target; as plain context it
       // is one fan, since the two parts pinch where they meet and cross the shoulder in a front view.
       if (pecSplit) {

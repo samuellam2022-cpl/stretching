@@ -9,6 +9,7 @@ import type { IK, Pose } from './engine';
 import { ball, block, mat, pt, roller, step, stool, strap, wall, type Prop, type Scene, type Arrow } from './scene';
 import { OUTER_THIGH_SCENES, THIGH_SCENES } from './thighScenes';
 import { LAT_SCENES, UPPER_BACK_SCENES } from './backScenes';
+import { LOWER_BACK_SCENES } from './lowerBackScenes';
 import type { Scene3 } from './figure3d';
 import { strapFar, strapNear } from './strap';
 
@@ -159,14 +160,6 @@ export const SCENES: Record<string, Scene> = {
   },
 
   // ===== Back =====
-  'back-cat-cow': {
-    actors: [
-      {
-        from: { ...QUADRUPED, bend: -40, neck: 122, head: 130 },
-        to: { ...QUADRUPED, bend: 62, neck: 60, head: 30 },
-      },
-    ],
-  },
   'back-foam-roller-extension': {
     actors: [
       {
@@ -178,48 +171,6 @@ export const SCENES: Record<string, Scene> = {
   },
 
   // ===== Lower back =====
-  'lower-back-knee-to-chest': {
-    actors: [
-      {
-        from: SUPINE_KNEES,
-        to: { ...SUPINE_KNEES, legR: [222, 108, 175], armR: { ik: 'self.kneeR', dx: 7, dy: 4, bend: 1 }, armL: { ik: 'self.kneeR', dx: 5, dy: 6, bend: 1 } },
-      },
-    ],
-  },
-  'lower-back-supine-twist': {
-    floor: false,
-    actors: [
-      {
-        ground: 105,
-        from: { view: 'front', x: 165, torso: -90, armR: [0, 0], armL: [180, 180], legR: [90, 90], legL: [90, 90], scale: { thighR: 0.55, thighL: 0.55, shinR: 0.55, shinL: 0.55 } },
-        to: { view: 'front', x: 165, torso: -90, head: -70, neck: -85, armR: [0, 0], armL: [180, 180], legR: [35, 118], legL: [48, 118], scale: { thighR: 0.95, thighL: 0.95, shinR: 0.9, shinL: 0.9 } },
-      },
-    ],
-    back: [mat(40, 40, 250, 130)],
-  },
-  'lower-back-partner-knee-hug': {
-    actors: [
-      {
-        from: { ...SUPINE, legR: [205, 100, 165], legL: [207, 102, 165], armR: { ik: 'self.kneeR', dx: 6, dy: 4 }, armL: { ik: 'self.kneeL', dx: 4, dy: 6 } },
-        to: { ...SUPINE, legR: [222, 112, 180], legL: [224, 114, 180], armR: { ik: 'self.kneeR', dx: 6, dy: 4 }, armL: { ik: 'self.kneeL', dx: 4, dy: 6 } },
-      },
-      {
-        role: 'partner',
-        flip: true,
-        from: { ...KNEEL_TALL, x: 232, torso: 150, neck: 140, head: 130, armR: { ik: '0.kneeR', dx: 12, dy: -4, bend: -1 }, armL: { ik: '0.kneeR', dx: 16, dy: 0, bend: -1 } },
-        to: { ...KNEEL_TALL, x: 228, torso: 142, neck: 132, head: 122, armR: { ik: '0.kneeR', dx: 12, dy: -4, bend: -1 }, armL: { ik: '0.kneeR', dx: 16, dy: 0, bend: -1 } },
-      },
-    ],
-  },
-  'lower-back-ball-drape': {
-    actors: [
-      {
-        from: { ...KNEEL_TALL, x: 110, torso: 168, armR: { ik: { x: 150, y: 140 } }, armL: { ik: { x: 152, y: 142 } } },
-        to: { ...KNEEL_TALL, x: 115, torso: 95, bend: 55, neck: 40, head: 20, armR: { ik: { x: 246, y: 194 }, bend: -1, end: 90 }, armL: { ik: { x: 250, y: 194 }, bend: -1, end: 90 } },
-      },
-    ],
-    back: [ball(168, 30)],
-  },
 
   // ===== Hips =====
   'hips-figure-four': {
@@ -630,29 +581,6 @@ const ADDED: Record<string, Scene> = {
     back: [ball(152, 31)],
     arrow: { joint: 'fingersR', label: { en: 'Lean back, reach overhead', zh: '向後挨，雙手伸過頭' }, dy: -10, curve: 0.3, tx: 20 },
   },
-  'core-partner-side-stretch': {
-    actors: [
-      {
-        role: 'partner',
-        from: { ...STAND_FRONT, x: 198, armR: IKP(160, 128, { bend: 1 }), armL: IKP(160, 22, { bend: 1 }) },
-        to: { ...STAND_FRONT, x: 212, torso: 200, bend: 26, armR: IKP(160, 132, { bend: 1 }), armL: IKP(160, 34, { bend: 1 }) },
-      },
-      {
-        from: { ...STAND_FRONT, x: 122, armL: IKP(160, 128, { bend: -1 }), armR: IKP(160, 22, { bend: -1 }) },
-        to: { ...STAND_FRONT, x: 108, torso: 160, bend: -26, armL: IKP(160, 132, { bend: -1 }), armR: IKP(160, 34, { bend: -1 }) },
-      },
-    ],
-    arrow: { joint: 'pelvis', actor: 1, label: { en: 'Hips lean away', zh: '髖部向外推' }, dx: -22, curve: 0.2, tx: -8, ty: 14 },
-  },
-  'lower-back-seated-side-bend': {
-    actors: [
-      {
-        from: { ...STAND_FRONT, armR: [186, 182, 182], armL: [18, 8, 0], legR: [-78, 62, 80], legL: [78, -62, -80], scale: { thighR: 0.85, thighL: 0.85, shinR: 0.7, shinL: 0.7 } },
-        to: { ...STAND_FRONT, torso: 164, bend: 24, armR: [148, 136, 136], armL: [30, 14, 0], legR: [-78, 62, 80], legL: [78, -62, -80], scale: { thighR: 0.85, thighL: 0.85, shinR: 0.7, shinL: 0.7 } },
-      },
-    ],
-    arrow: { joint: 'fingersR', label: { en: 'Reach over to the side', zh: '舉手向側面彎' }, dy: -8, curve: -0.3 },
-  },
 
   // ===== Glutes =====
   'glutes-supine-cross-knee': {
@@ -923,7 +851,33 @@ const BACK: Record<string, Scene> = {
   }),
 };
 
-Object.assign(SCENES, ADDED, HAMSTRING_REST, THIGH, BACK);
+// ===== Lower back and side of the trunk: 3D figure =====
+
+const LB = LOWER_BACK_SCENES;
+const LOWER_BACK: Record<string, Scene> = {
+  'back-cat-cow': scene3(LB.catCow, 182, { joint: 'shoulderR', label: { en: 'Round up, then arch', zh: '背拱起，再慢慢向下凹' }, dx: 6, dy: -40, curve: 0.3, tx: 30, ty: -6 }, {
+    timing: 'flow',
+    spots: { 'erector-spinae': [0.55, 0, -18], multifidus: [0.4, -26, 6], 'rectus-abdominis': [0.5, 0, 16] },
+  }),
+  'lower-back-knee-to-chest': scene3(LB.kneeToChest, 172, { joint: 'kneeR', label: { en: 'Knee to chest', zh: '膝頭拉向胸口' }, dx: 14, dy: -14, curve: -0.3, tx: 30 }, {
+    spots: { 'erector-spinae': [0.7, -14, 18], 'thoracolumbar-fascia': [0.4, 4, 22], 'gluteus-maximus': [0.5, 22, 6] },
+  }),
+  'lower-back-supine-twist': scene3(LB.supineTwist, 216, { joint: 'kneeL', label: { en: 'Knees drop to the right', zh: '膝頭倒向右邊' }, dx: -10, dy: 16, curve: -0.3, tx: -10, ty: 22 }, {
+    spots: { 'quadratus-lumborum': [0.5, 34, -12], multifidus: [0.5, 26, 24], 'external-oblique': [0.5, 36, -30], 'internal-oblique': [0.5, 40, 4], 'gluteus-medius': [0.5, 30, 18] },
+  }),
+  'lower-back-partner-knee-hug': scene3(LB.partnerKneeHug, 216, { joint: 'kneeR', label: { en: 'Knees toward chest', zh: '膝頭推向胸口' }, dx: -10, dy: -20, curve: 0.3, tx: 26, ty: -8 }, {
+    spots: { 'erector-spinae': [0.7, -14, 18], 'thoracolumbar-fascia': [0.4, 4, 22], 'gluteus-maximus': [0.5, 22, 6] },
+  }),
+  'lower-back-ball-drape': scene3(LB.ballDrape, 214, { joint: 'neckBase', label: { en: 'Drape over the ball', zh: '伏喺球上放鬆' }, dx: 20, dy: -12, curve: -0.3, tx: 30 }, { gear: [[256, 174]] }),
+  'core-partner-side-stretch': scene3(LB.partnerSide, 232, { joint: 'hipL', label: { en: 'Hips lean away', zh: '髖部向外推' }, dx: -30, dy: 26, curve: 0.5, ty: 26 }, {
+    spots: { 'quadratus-lumborum': [0.5, -26, 6], 'external-oblique': [0.5, -28, -10], 'internal-oblique': [0.5, -26, 22], 'latissimus-dorsi': [0.5, -24, -26] },
+  }),
+  'lower-back-seated-side-bend': scene3(LB.seatedSideBend, 214, { joint: 'wristR', label: { en: 'Reach over to the side', zh: '舉手向側面彎' }, dx: -10, dy: -8, curve: 0.3, tx: -30 }, {
+    spots: { 'quadratus-lumborum': [0.5, 24, 6], 'external-oblique': [0.5, 26, -10], 'internal-oblique': [0.5, 24, 22], 'latissimus-dorsi': [0.5, -22, -8] },
+  }),
+};
+
+Object.assign(SCENES, ADDED, HAMSTRING_REST, THIGH, BACK, LOWER_BACK);
 
 // ---------- cues and overlay tweaks for the original stretches ----------
 
@@ -943,12 +897,7 @@ const TWEAKS: Record<string, Partial<Scene> & { facing?: 'back' }> = {
     },
     arrow: { joint: 'handL', label: { en: 'Pull the towel down', zh: '將毛巾向下拉' }, dx: 22, curve: -0.2, tx: 26 },
   },
-  'back-cat-cow': { arrow: { joint: 'waist', label: { en: 'Round the back up', zh: '背向上拱起' }, dy: -18, curve: 0.2, ty: -6 } },
   'back-foam-roller-extension': { arrow: { joint: 'head', label: { en: 'Lean back over the roller', zh: '向後挨過滾筒' }, dy: -16, curve: 0.3 } },
-  'lower-back-knee-to-chest': { arrow: { joint: 'kneeR', label: { en: 'Knee to chest', zh: '膝頭拉向胸口' }, dy: -14, curve: 0.3 } },
-  'lower-back-supine-twist': { limb: 'L', arrow: { joint: 'kneeR', label: { en: 'Knees drop to one side', zh: '膝頭倒向一邊' }, dx: 16, curve: -0.2, tx: 30 } },
-  'lower-back-partner-knee-hug': { arrow: { joint: 'kneeR', label: { en: 'Knees toward chest', zh: '膝頭推向胸口' }, dy: -16, curve: 0.3 } },
-  'lower-back-ball-drape': { arrow: { joint: 'head', label: { en: 'Drape over the ball', zh: '伏喺球上放鬆' }, dx: 14, dy: -10, curve: -0.3 } },
   'hips-figure-four': { arrow: { joint: 'kneeL', label: { en: 'Draw the thigh in', zh: '大腿拉向自己' }, dx: 14, dy: -12, curve: 0.3, tx: 20 } },
   'hips-kneeling-hip-flexor': { arrow: { joint: 'pelvis', label: { en: 'Hips forward', zh: '髖部向前推' }, dx: -34, dy: -4, curve: -0.3, tx: -16, ty: -6 } },
   'hips-supported-pigeon': {

@@ -18,19 +18,19 @@ type At = (p: V3) => Pt;
 const path = (at: At, pts: V3[], close = true) => pts.map(at).map((p, i) => `${i ? 'L' : 'M'}${f1(p.x)} ${f1(p.y)}`).join('') + (close ? 'Z' : '');
 const quad = (at: At, pts: V3[], cls: string) => `<path class="${cls}" d="${path(at, pts)}"/>`;
 /** A box from corner (x0, y0, z0) to (x1, y1, z1), its faces drawn back to front for a camera behind and above. */
-const box = (at: At, [x0, y0, z0]: V3, [x1, y1, z1]: V3, top = 'prop', side = 'prop-dark'): string =>
+export const box = (at: At, [x0, y0, z0]: V3, [x1, y1, z1]: V3, top = 'prop', side = 'prop-dark'): string =>
   quad(at, [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], side) +
   quad(at, [[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]], side) +
   quad(at, [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], side) +
   quad(at, [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], side) +
   quad(at, [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], top);
 /** A floor below `top` in the picture, optionally with a mat on it. */
-const floor = (top: number, mat?: [number, number, number, number]) => (at: At) =>
+export const floor = (top: number, mat?: [number, number, number, number]) => (at: At) =>
   `<rect class="floor" x="0" y="${top}" width="320" height="400"/>` +
   (mat ? quad(at, [[mat[0], mat[2], 0], [mat[1], mat[2], 0], [mat[1], mat[3], 0], [mat[0], mat[3], 0]], 'mat-solid') : '');
 
 /** A mat on the floor from y0 to y1 and x0 to x1, its edges level in the picture when the camera is straight side-on or behind. */
-const matStrip = (top: number, y0: number, y1: number, x0 = -30, x1 = 30) => (at: At) =>
+export const matStrip = (top: number, y0: number, y1: number, x0 = -30, x1 = 30) => (at: At) =>
   floor(top)(at) + quad(at, [[x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0]], 'mat-solid');
 /** Upright (deg 0) or leaning forward by deg, for someone facing `F` (a horizontal unit vector). */
 const tilt = (F: V3, deg: number): V3 => add(mul(F, sin(deg)), [0, 0, cos(deg)]);

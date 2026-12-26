@@ -14,6 +14,14 @@ export function cycleT(ms: number): number {
   return 1 - ease((u - 0.6) / 0.4);
 }
 
+/** One whole breath for "flow" scenes: 0 → 1 → 0. */
+const FLOW_CYCLE_MS = 7000;
+
+/** Timing for "flow" scenes: a slow, even swing between the two positions, never stopping. */
+export function flowT(ms: number): number {
+  return (1 - Math.cos((2 * Math.PI * (ms % FLOW_CYCLE_MS)) / FLOW_CYCLE_MS)) / 2;
+}
+
 /** Stretch-and-hold loop: rest → slow ease into the stretch → long hold with breathing → slow ease out. */
 const HOLD_CYCLE_MS = 11000;
 const REST_MS = 700;
@@ -339,7 +347,7 @@ export function mountDemo(el: HTMLElement, demo: Demo): () => void {
     lastPhase = phase;
   };
 
-  const simple = demo.scene.timing === 'hold' ? holdT : cycleT;
+  const simple = demo.scene.timing === 'hold' ? holdT : demo.scene.timing === 'flow' ? flowT : cycleT;
   const timing = demo.scene.timing === 'pnf' ? pnfAt : (ms: number): Moment => ({ t: simple(ms), effort: 0, phase: -1 });
   const loop = (now: number) => {
     if (!start) start = now;
