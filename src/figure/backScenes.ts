@@ -29,6 +29,9 @@ const floor = (top: number, mat?: [number, number, number, number]) => (at: At) 
   `<rect class="floor" x="0" y="${top}" width="320" height="400"/>` +
   (mat ? quad(at, [[mat[0], mat[2], 0], [mat[1], mat[2], 0], [mat[1], mat[3], 0], [mat[0], mat[3], 0]], 'mat-solid') : '');
 
+/** A mat on the floor from y0 to y1 and x0 to x1, its edges level in the picture when the camera is straight side-on or behind. */
+const matStrip = (top: number, y0: number, y1: number, x0 = -30, x1 = 30) => (at: At) =>
+  floor(top)(at) + quad(at, [[x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0]], 'mat-solid');
 /** Upright (deg 0) or leaning forward by deg, for someone facing `F` (a horizontal unit vector). */
 const tilt = (F: V3, deg: number): V3 => add(mul(F, sin(deg)), [0, 0, cos(deg)]);
 /** The matching "front" for that tilt. */
@@ -66,7 +69,7 @@ const partnerPull: Scene3 = {
   pitch: 24,
   scale: 1.1,
   x: 100,
-  y: 262,
+  y: 236,
   marks: { 'latissimus-dorsi': 'R', rhomboids: 'R', 'middle-trapezius': 'R' },
   actors: [
     {
@@ -82,7 +85,7 @@ const partnerPull: Scene3 = {
       pose: (t, [p]: Body[]) => pullPose(t, mul(PULL_F, -1), mul(PULL_F, PULL_GAP), (s) => add(p.wrist[s === 'R' ? 'L' : 'R'], [0, 0, 2])),
     },
   ],
-  back: floor(248),
+  back: floor(222),
 };
 
 // Thread the needle, right arm: on hands and knees (head away from the camera), the right arm slides
@@ -92,7 +95,7 @@ const threadNeedle: Scene3 = {
   pitch: 40,
   scale: 1.6,
   x: 150,
-  y: 150,
+  y: 102,
   targetSide: 'R',
   marks: { rhomboids: 'R', 'middle-trapezius': 'R' },
   actors: [
@@ -122,7 +125,7 @@ const threadNeedle: Scene3 = {
       },
     },
   ],
-  back: floor(150, [-60, 60, -60, 72]),
+  back: floor(84),
 };
 
 // Upper-back hug: sitting tall on a stool, each hand on the opposite shoulder blade; round the upper
@@ -213,39 +216,56 @@ const kneelLegs = (spread: number): Pick<Pose3, 'legR' | 'legL'> => ({
   legL: { to: [-5, -40, 4], hint: [-0.3 * spread, 1, -0.5], end: [0.1, -1, -0.3] },
 });
 
-// Child's pose: from hands and knees, the hips sit back to the heels, the hands walk forward and the
-// chest and forehead lower to the floor. Seen from behind and above, a little to the right.
-const childsPose = (t: number): Pose3 => ({
-  pelvis: [0, lerp(-2, -30, t), lerp(46, 21, t)],
-  up: unit([0, 1, lerp(0.2, 0.02, t)]),
-  front: [0, 0, -1],
-  chestUp: unit([0, 1, lerp(0.15, -0.32, t)]),
-  neck: unit([0, 1, lerp(0.1, -0.75, t)]),
-  face: [0, lerp(0.3, 0.2, t), -1],
-  ...kneelLegs(1),
-  armR: { to: [13, lerp(46, 60, t), 3], hint: [0.5, 0, 0.6], end: [0, 1, -0.1] },
-  armL: { to: [-13, lerp(46, 60, t), 3], hint: [-0.5, 0, 0.6], end: [0, 1, -0.1] },
-});
+// Child's pose: kneeling, the hips sit back to the heels and the torso folds forward over the thighs
+// in one long line, both arms straight and parallel along the floor, forehead down. Seen from the
+// person's right side and a little above, so the whole body and the top of the back show.
+/** Both arms straight from the shoulders, hands flat on the floor straight ahead. */
+const reachForward = (base: Pose3): Pick<Pose3, 'armR' | 'armL'> => {
+  const B = solve(base);
+  const arm = (s: 'R' | 'L', k: number): Reach3 => {
+    const S = B.shoulder[s];
+    const drop = Math.max(0, S[2] - 3);
+    const ahead = Math.sqrt(Math.max(0, 55 ** 2 - drop ** 2));
+    return { to: [S[0], S[1] + ahead, 3], hint: [0.6 * k, 0, 1], end: [0, 1, -0.1] };
+  };
+  return { armR: arm('R', 1), armL: arm('L', -1) };
+};
+const childsPose = (t: number): Pose3 => {
+  const base: Pose3 = {
+    pelvis: [0, lerp(-10, -31, t), lerp(40, 22, t)],
+    up: unit([0, 1, lerp(0.5, 0.05, t)]),
+    front: unit([0, lerp(0.5, 0.05, t), -1]),
+    chestUp: unit([0, 1, lerp(0.05, -0.22, t)]),
+    neck: unit([0, 1, lerp(-0.2, -0.55, t)]),
+    face: [0, 0.2, -1],
+    protract: [0.6, 0.6],
+    ...kneelLegs(0.35),
+    armR: { to: [0, 0, 0], hint: [1, 0, 0], end: [0, 1, 0] },
+    armL: { to: [0, 0, 0], hint: [-1, 0, 0], end: [0, 1, 0] },
+  };
+  return { ...base, ...reachForward(base) };
+};
 const childs: Scene3 = {
-  yaw: -36,
-  pitch: 40,
-  scale: 1.55,
-  x: 150,
-  y: 160,
-  marks: { 'latissimus-dorsi': 'R', 'erector-spinae': 'L', 'gluteus-maximus': 'R' },
+  yaw: -90,
+  pitch: 20,
+  scale: 1.6,
+  x: 142,
+  y: 128,
+  marks: { 'latissimus-dorsi': 'R', 'erector-spinae': 'R', 'gluteus-maximus': 'R' },
   order: ['armL', 'legL', 'trunk', 'head', 'legR', 'armR'],
   actors: [{ pose: childsPose }],
-  back: floor(150, [-44, 44, -60, 84]),
+  back: matStrip(102, -66, 96),
 };
 
 // Child's pose side reach, right side: from child's pose both hands walk over to the left; the right
-// palm presses down and the right hip sinks back to the heel. Seen from behind and high up.
+// palm presses down and the right hip sinks back to the heel. Seen straight from behind and above, far
+// enough back for the whole body, so the curve of the trunk to the left shows.
 const childsSide: Scene3 = {
-  yaw: -14,
-  pitch: 56,
-  scale: 1.6,
-  x: 158,
-  y: 150,
+  yaw: 0,
+  pitch: 60,
+  scale: 1.4,
+  x: 178,
+  y: 128,
   targetSide: 'R',
   marks: { 'latissimus-dorsi': 'R', 'quadratus-lumborum': 'R', 'erector-spinae': 'R' },
   order: ['armL', 'legL', 'trunk', 'head', 'legR', 'armR'],
@@ -256,7 +276,7 @@ const childsSide: Scene3 = {
         const bend = lerp(0, 34, t);
         return {
           ...end,
-          pelvis: [lerp(0, 2, t), -30, 21],
+          pelvis: [lerp(0, 2, t), -31, 22],
           // The trunk curves to the left: the right side lengthens.
           up: unit([-sin(bend * 0.3), cos(bend * 0.3), 0.02]),
           chestUp: unit([-sin(bend), cos(bend), -0.32]),
@@ -267,7 +287,7 @@ const childsSide: Scene3 = {
       },
     },
   ],
-  back: floor(150, [-64, 40, -60, 84]),
+  back: matStrip(0, -70, 100, -78, 40),
 };
 
 /** Standing, back to the camera, feet hip-width; the trunk bends to the left by `deg` in one curve. */
@@ -387,7 +407,7 @@ const wallLat: Scene3 = {
   pitch: 12,
   scale: 1.12,
   x: 130,
-  y: 268,
+  y: 200,
   marks: { 'latissimus-dorsi': 'R', 'teres-major': 'R', 'pec-sternocostal': 'R' },
   actors: [
     {
@@ -407,7 +427,7 @@ const wallLat: Scene3 = {
       },
     },
   ],
-  back: (at) => floor(256)(at) + quad(at, [[-60, WALL_Y + 6, 0], [60, WALL_Y + 6, 0], [60, WALL_Y + 6, 190], [-60, WALL_Y + 6, 190]], 'prop'),
+  back: (at) => floor(188)(at) + quad(at, [[-60, WALL_Y + 6, 0], [60, WALL_Y + 6, 0], [60, WALL_Y + 6, 140], [-60, WALL_Y + 6, 140]], 'prop'),
 };
 
 export const LAT_SCENES = { childs, childsSide, sideReach, overheadPull, benchLat, wallLat };
