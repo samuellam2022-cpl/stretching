@@ -894,24 +894,33 @@ const THIGH: Record<string, Scene> = {
 // ===== Back: 3D figure, seen from behind or three-quarter behind =====
 
 const BACK: Record<string, Scene> = {
-  'back-partner-lat-pull': scene3(UPPER_BACK_SCENES.partnerPull, 268, { joint: 'pelvis', label: { en: 'Both sit the hips back', zh: '兩個人一齊臀部向後坐' }, dx: -30, dy: 0, curve: 0.25, tx: -6, ty: 30 }, {
-    spots: { 'deltoid-posterior': [0.5, -16, -6], 'middle-trapezius': [0.5, 12, -12] },
+  'back-partner-lat-pull': scene3(UPPER_BACK_SCENES.partnerPull, 242, { joint: 'pelvis', label: { en: 'Both sit the hips back', zh: '兩個人一齊臀部向後坐' }, dx: -30, dy: 0, curve: 0.25, tx: -6, ty: 30 }, {
+    spots: { rhomboids: [0.5, -26, 16], 'deltoid-posterior': [0.5, -20, -14], 'middle-trapezius': [0.5, 14, -18] },
   }),
-  'back-thread-the-needle': scene3(UPPER_BACK_SCENES.threadNeedle, 206, { joint: 'shoulderR', label: { en: 'Shoulder to the floor', zh: '膊頭落地' }, dx: 20, dy: -4, curve: -0.3, tx: 44, ty: -58 }, {
-    spots: { 'deltoid-posterior': [0.5, -6, 14], rhomboids: [0.5, -18, -10], 'middle-trapezius': [0.5, 4, -18] },
+  'back-thread-the-needle': scene3(UPPER_BACK_SCENES.threadNeedle, 164, { joint: 'shoulderR', label: { en: 'Shoulder to the floor', zh: '膊頭落地' }, dx: 20, dy: -4, curve: -0.3, tx: 44, ty: -58 }, {
+    spots: { 'deltoid-posterior': [0.5, -10, 18], rhomboids: [0.5, -24, -12], 'middle-trapezius': [0.5, 10, -24] },
   }),
-  'back-self-hug': scene3(UPPER_BACK_SCENES.selfHug, 244, { joint: 'head', label: { en: 'Round the upper back', zh: '拱起上背' }, dx: 30, dy: 0, curve: -0.25, tx: 40 }),
+  'back-self-hug': scene3(UPPER_BACK_SCENES.selfHug, 244, { joint: 'head', label: { en: 'Round the upper back', zh: '拱起上背' }, dx: 30, dy: 0, curve: -0.25, tx: 40 }, {
+    spots: { rhomboids: [0.5, -18, 16], 'middle-trapezius': [0.5, -20, -12], 'deltoid-posterior': [0.5, 20, 10] },
+  }),
   'back-seated-knee-hug-round': scene3(UPPER_BACK_SCENES.kneeHugRound, 196, { joint: 'neckBase', label: { en: 'Lean back, round the mid back', zh: '向後挨，中背拱起' }, dx: -26, dy: -10, curve: 0.3, tx: -10, ty: -16 }),
 
   // Lats.
-  'back-childs-pose': scene3(LAT_SCENES.childs, 196, { joint: 'pelvis', label: { en: 'Hips back to the heels', zh: '臀部坐向腳跟' }, dx: -30, dy: -10, curve: 0.3, tx: -20, ty: -10 }),
-  'back-childs-pose-side-reach': scene3(LAT_SCENES.childsSide, 196, { joint: 'wristL', label: { en: 'Walk both hands to the left', zh: '雙手爬去左邊' }, dx: 0, dy: -14, curve: 0.25, ty: -12 }),
+  'back-childs-pose': scene3(LAT_SCENES.childs, 160, { joint: 'pelvis', label: { en: 'Hips back to the heels', zh: '臀部坐向腳跟' }, dx: -30, dy: -10, curve: 0.3, tx: -20, ty: -10 }, {
+    spots: { 'latissimus-dorsi': [0.5, 6, 14], 'erector-spinae': [0.55, 0, -16], 'thoracolumbar-fascia': [0.45, 0, -18], 'gluteus-maximus': [0.5, -20, 8] },
+  }),
+  'back-childs-pose-side-reach': scene3(LAT_SCENES.childsSide, 208, { joint: 'wristL', label: { en: 'Walk both hands to the left', zh: '雙手爬去左邊' }, dx: 0, dy: -14, curve: 0.25, ty: -12 }, {
+    spots: { 'latissimus-dorsi': [0.5, 18, -6], 'quadratus-lumborum': [0.5, 18, 8], 'erector-spinae': [0.5, -18, -10], 'thoracolumbar-fascia': [0.5, -18, 6] },
+  }),
   'core-standing-side-reach': scene3(LAT_SCENES.sideReach, 284, { joint: 'wristR', label: { en: 'Reach up and over', zh: '向上伸再向側面彎' }, dx: 10, dy: -8, curve: -0.3, tx: 40 }, {
     spots: { 'external-oblique': [0.5, 30, -12], 'internal-oblique': [0.5, 32, 18], 'quadratus-lumborum': [0.5, -30, 24] },
   }),
   'shoulders-overhead-side-pull': scene3(LAT_SCENES.overheadPull, 278, { joint: 'head', label: { en: 'Lean to the left', zh: '上身挨向左邊' }, dx: -26, dy: -10, curve: 0.3, tx: -30 }),
   'back-kneeling-bench-lat': scene3(LAT_SCENES.benchLat, 214, { joint: 'pelvis', label: { en: 'Hips back, chest sinks', zh: '臀部向後坐，胸口下沉' }, dx: -10, dy: -24, curve: 0.3, tx: -20, ty: -10 }, { gear: [[250, 190]] }),
-  'back-wall-lat-lean': scene3(LAT_SCENES.wallLat, 280, { joint: 'neckBase', label: { en: 'Hips back, chest drops', zh: '臀部向後推，胸口下沉' }, dx: -4, dy: -30, curve: 0.3, tx: -40, ty: -14 }, { gear: [[270, 150]] }),
+  'back-wall-lat-lean': scene3(LAT_SCENES.wallLat, 212, { joint: 'neckBase', label: { en: 'Hips back, chest drops', zh: '臀部向後推，胸口下沉' }, dx: -4, dy: -30, curve: 0.3, tx: -40, ty: -14 }, {
+    gear: [[270, 82]],
+    spots: { 'latissimus-dorsi': [0.5, -16, -18], 'teres-major': [0.5, 12, -22], 'pec-sternocostal': [0.5, 6, 20] },
+  }),
 };
 
 Object.assign(SCENES, ADDED, HAMSTRING_REST, THIGH, BACK);
