@@ -223,10 +223,13 @@ const GROUPS: Record<string, string[]> = {
 };
 const groupOf = (id: string) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(id)) ?? '';
 
+/** How squarely a neutral muscle must face the camera to be drawn (default: at all). The lats wrap
+ *  round to the front of the arm: seen edge-on, only their arm end shows, poking out at the armpit. */
+const NEUTRAL_MIN_FACING: Record<string, number> = { 'latissimus-dorsi': 0.35 };
 /** Deep or small muscles that are drawn only when they are a target. */
 const ONLY_IF_TARGET = new Set([
   'adductor-brevis', 'pectineus', 'sartorius', 'gluteus-minimus', 'quadratus-lumborum', 'semimembranosus', 'semitendinosus',
-  'rhomboids', 'internal-oblique', 'teres-major', 'deltoid-posterior', 'triceps-brachii',
+  'rhomboids', 'internal-oblique', 'teres-major', 'deltoid-posterior', 'triceps-brachii', 'gluteus-maximus',
 ]);
 
 /** Closed smooth curve through the points (Catmull-Rom as cubic Béziers). */
@@ -282,7 +285,8 @@ export function renderScene3(scene: Scene3, t: number, levels: Record<string, Mu
      */
     const visible = (id: string, n: V3, nOther?: V3) => {
       const d = dot(unit(n), toCam);
-      if (levelOf(id) === 'neutral') return !ONLY_IF_TARGET.has(id) && d > 0;
+      const m = id.replace(/^~/, '');
+      if (levelOf(id) === 'neutral') return !ONLY_IF_TARGET.has(m) && d > (NEUTRAL_MIN_FACING[m] ?? 0);
       return !nOther || d > -0.15 || d >= dot(unit(nOther), toCam);
     };
     const muscle = (id: string, n: V3, path: V3[], w: number, belly: [number, number], peak = 0.45, nOther?: V3) => {
@@ -338,13 +342,14 @@ export function renderScene3(scene: Scene3, t: number, levels: Record<string, Mu
         inf: T(0.6 + 0.08 * raise + 0.04 * e, (150 - 26 * p - 44 * raise) * k),
       };
     };
-    /** Paired trunk muscles, one side at a time; on a one-sided stretch the other side is plain. */
+    /** Paired trunk muscles, one side at a time; on a one-sided stretch the other side is plain: its id
+     *  becomes `~<muscle>`, never a target, but still known to the drawing rules in `visible`. */
     const sideJobs: { job: Job; side: Side }[] = [];
     const eachSide = (addSide: (k: number, side: Side, id: (m: string) => string | null) => void) => {
       for (const k of [-1, 1]) {
         const side: Side = k < 0 ? 'R' : 'L';
         const from = jobs.length;
-        addSide(k, side, (m) => (targetSide && side !== targetSide ? (ONLY_IF_TARGET.has(m) ? null : '') : m));
+        addSide(k, side, (m) => (targetSide && side !== targetSide ? (ONLY_IF_TARGET.has(m) ? null : `~${m}`) : m));
         for (const job of jobs.slice(from)) sideJobs.push({ job, side });
       }
     };
@@ -377,6 +382,7 @@ export function renderScene3(scene: Scene3, t: number, levels: Record<string, Mu
       jobs.push({ id: 'thoracolumbar-fascia', i: layer++, draw: () => ({ svg: `<path class="anat-fascia-sheet" d="${smoothClosed(sheet)}"/>`, anchor: { ...track[5], track } }) });
     }
     // Superficial layer.
+    const pecSplit = levelOf('pec-sternocostal') !== 'neutral' || levelOf('pec-clavicular') !== 'neutral';
     eachSide((k, side, id) => {
       const sc = scapula(side);
       const S = B.shoulder[side];
@@ -390,9 +396,15 @@ export function renderScene3(scene: Scene3, t: number, levels: Record<string, Mu
       // muscle starts out to the side) and the top of the pelvis, to the front of the upper arm.
       f3(id('latissimus-dorsi'), k, 0.45, 132, [T(0.64, 178 * k), T(0.4, 172 * k), T(0.12, 150 * k), T(0.02, 132 * k)], [armIns(side, 0.27), armIns(side, 0.15)]);
       m3(id('abdominals'), k, 0.3, 0, [T(0.02, 14 * k), T(0.25, 18 * k), T(0.45, 18 * k), T(0.6, 16 * k)], 3, [0.03, 0.97], 0.55);
-      const pecMid = add(mix(armPt, S, 0.5), B.front, 4.5);
-      f3(id('pec-sternocostal'), k, 0.68, 12, [T(0.58, 10 * k), T(0.67, 5 * k), T(0.77, 5 * k)], [add(armPt, B.front, 4), pecMid]);
-      f3(id('pec-clavicular'), k, 0.82, 14, [T(0.77, 5 * k), T(0.88, 14 * k)], [pecMid, add(add(S, B.front, 5), B.up, 2)]);
+      // Pectoralis major: drawn in its two parts only when one of them is a target; as plain context it
+      // is one fan, since the two parts pinch where they meet and cross the shoulder in a front view.
+      if (pecSplit) {
+        const pecMid = add(mix(armPt, S, 0.5), B.front, 4.5);
+        f3(id('pec-sternocostal'), k, 0.68, 12, [T(0.58, 10 * k), T(0.67, 5 * k), T(0.77, 5 * k)], [add(armPt, B.front, 4), pecMid]);
+        f3(id('pec-clavicular'), k, 0.82, 14, [T(0.77, 5 * k), T(0.88, 14 * k)], [pecMid, add(add(S, B.front, 5), B.up, 2)]);
+      } else {
+        f3(id('pec-sternocostal'), k, 0.75, 10, [T(0.58, 10 * k), T(0.73, 5 * k), T(0.88, 14 * k)], [add(armPt, B.front, 4), add(S, B.front, 5), add(add(S, B.front, 5), B.up, 2)]);
+      }
       // Trapezius in three parts: lower (from the lower spine up to the root of the shoulder-blade
       // ridge), middle (across from the upper spine to the ridge and the shoulder), upper (neck to shoulder).
       f3(id('lower-trapezius'), k, 0.62, 170, [T(0.79, 178 * k), T(0.6, 178 * k), T(0.44, 178 * k)], [add(sc.root, girdle.up, 1), add(sc.root, girdle.up, -1.5)]);

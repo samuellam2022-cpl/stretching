@@ -907,7 +907,7 @@ const BACK: Record<string, Scene> = {
   'back-childs-pose': scene3(LAT_SCENES.childs, 196, { joint: 'pelvis', label: { en: 'Hips back to the heels', zh: '臀部坐向腳跟' }, dx: -30, dy: -10, curve: 0.3, tx: -20, ty: -10 }),
   'back-childs-pose-side-reach': scene3(LAT_SCENES.childsSide, 196, { joint: 'wristL', label: { en: 'Walk both hands to the left', zh: '雙手爬去左邊' }, dx: 0, dy: -14, curve: 0.25, ty: -12 }),
   'core-standing-side-reach': scene3(LAT_SCENES.sideReach, 284, { joint: 'wristR', label: { en: 'Reach up and over', zh: '向上伸再向側面彎' }, dx: 10, dy: -8, curve: -0.3, tx: 40 }, {
-    spots: { 'quadratus-lumborum': [0.5, -20, 14], 'internal-oblique': [0.6, 16, 10] },
+    spots: { 'external-oblique': [0.5, 30, -12], 'internal-oblique': [0.5, 32, 18], 'quadratus-lumborum': [0.5, -30, 24] },
   }),
   'shoulders-overhead-side-pull': scene3(LAT_SCENES.overheadPull, 278, { joint: 'head', label: { en: 'Lean to the left', zh: '上身挨向左邊' }, dx: -26, dy: -10, curve: 0.3, tx: -30 }),
   'back-kneeling-bench-lat': scene3(LAT_SCENES.benchLat, 214, { joint: 'pelvis', label: { en: 'Hips back, chest sinks', zh: '臀部向後坐，胸口下沉' }, dx: -10, dy: -24, curve: 0.3, tx: -20, ty: -10 }, { gear: [[250, 190]] }),
